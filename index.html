@@ -210,6 +210,7 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
     <li><b>Public accounts only.</b> Private accounts, close-friends stories and deleted or expired stories (older than 24 hours) cannot be viewed by anyone outside Instagram — no website can honestly offer that.</li>
     <li><b>No login, ever.</b> Never enter your Instagram password on a viewer site. This page never asks for it.</li>
     <li><b>Instagram can rate-limit requests.</b> Highlights and stories sometimes need a login on Instagram's side; if that happens this page says so honestly instead of showing fake highlights. Wait a minute and try again, or paste the direct story / highlight / post link into Download by Link.</li>
+    <li><b>Logged-out lookups are often blocked.</b> Instagram now blocks most logged-out profile/story lookups, so when that happens this page shows Instagram's official profile preview instead, and stories themselves can only be watched on Instagram after login (or via an anonymous viewer link).</li>
   </ul></div>
 
   <h2 class="big" id="faq">Frequently asked questions</h2>
@@ -217,7 +218,7 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
   <details><summary>How do I view and download highlights?</summary><p>Enter a public username — if Instagram returns the account's highlights, they appear as a tray of circles under the profile. Tap a highlight to watch its photos and videos full-screen and download each one. You can also paste a direct highlight link (instagram.com/stories/highlights/…) into the box above. If Instagram blocks the highlight lookup, the page shows “Highlights could not be loaded” rather than fake highlights.</p></details>
   <details><summary>How do I download a reel or video?</summary><p>Copy the link from Instagram's Share button, paste it here in Download by Link mode, and tap Download. The video file is fetched and saved to your device.</p></details>
   <details><summary>Will they know I viewed their story?</summary><p>This tool never logs in as you, so your name does not appear in their viewer list. It only reads public content.</p></details>
-  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the username may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the spelling, make sure the account is public, wait a minute and retry.</p></details>
+  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the username may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the spelling, make sure the account is public, wait a minute and retry. Instagram now blocks most logged-out profile/story lookups, so when that happens this page shows Instagram's official profile preview instead, and stories themselves can only be watched on Instagram after login (or via an anonymous viewer link).</p></details>
   <details><summary>Is downloading allowed?</summary><p>Download only content you have the right to save, and respect the creator's rights when reusing it. All content belongs to its respective owners.</p></details>
 
   <footer>
@@ -306,12 +307,10 @@ function parseInput(raw){
 /* ---------- Instagram public JSON via several routes ---------- */
 var PROXIES=[
   function(u){return u},
-  function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
-  function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},
-  function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)}
+  function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}
 ];
 function igJSON(url){
-  var chain=Promise.reject(new Error('start')), lastErr=null;
+  var chain=Promise.reject(new Error('start')), firstErr=null;
   PROXIES.forEach(function(wrap,i){
     chain=chain.catch(function(){
       var opts={headers:{'Accept':'application/json'}};
@@ -323,10 +322,10 @@ function igJSON(url){
         var j; try{ j=JSON.parse(txt); }catch(e){ throw new Error('not-json'); }
         if(!j || (j.status && j.status!=='ok' && !j.data && !j.reels && !j.reel && !j.tray)) throw new Error('ig-'+(j&&j.message||'error'));
         return j;
-      }).catch(function(e){ lastErr=e; throw e; });
+      }).catch(function(e){ if(!firstErr) firstErr=e; throw e; });
     });
   });
-  return chain.catch(function(){ throw lastErr||new Error('failed'); });
+  return chain.catch(function(){ throw firstErr||new Error('failed'); });
 }
 
 /* ---------- Download helper ---------- */
@@ -347,7 +346,7 @@ function downloadFile(url,filename,btn){
 }
 function extOf(url,isVideo){ var m=String(url).match(/\.(mp4|jpg|jpeg|png|webp)(\?|$)/i); return m?m[1].toLowerCase():(isVideo?'mp4':'jpg'); }
 
-/* ---------- Cobalt download servers (post / reel / story link) ---------- */
+/* ---------- Cobalt download servers (post / reel links) ---------- */
 var COBALT=['https://rue-cobalt.xenon.zone','https://cobaltapi.cjs.nz','https://api.cobalt.liubquanti.click','https://cobaltapi.kittycat.boo'];
 function cobaltFetch(url){
   var chain=Promise.reject(new Error('start')), reasons=[];
@@ -366,12 +365,12 @@ function cobaltFetch(url){
   return chain.catch(function(){ var e=new Error('cobalt-failed'); e.reasons=reasons; throw e; });
 }
 
-/* ---------- Render: media link (post / reel / story link) ---------- */
+/* ---------- Render: media link (post / reel only — never story links) ---------- */
 function renderMedia(parsed){
-  var isStory=parsed.type==='story-link';
-  var title=isStory?('Story by @'+parsed.username):(parsed.kind==='reel'?'Instagram Reel':'Instagram Post');
-  var embed=isStory?'':'<iframe title="Instagram preview" src="https://www.instagram.com/'+parsed.kind+'/'+encodeURIComponent(parsed.code)+'/embed/captioned/" loading="lazy" allowtransparency="true"></iframe>';
-  result.innerHTML='<div class="card"><div class="embedbox"><div>'+(embed||'<div class="empty">Story preview loads after download fetch below.</div>')+'</div>'+
+  if(parsed.type==='story-link'){ loadProfile(parsed.username,{story:true}); return; }
+  var title=parsed.kind==='reel'?'Instagram Reel':'Instagram Post';
+  var embed='<iframe title="Instagram preview" src="https://www.instagram.com/'+parsed.kind+'/'+encodeURIComponent(parsed.code)+'/embed/captioned/" loading="lazy" allowtransparency="true"></iframe>';
+  result.innerHTML='<div class="card"><div class="embedbox"><div>'+embed+'</div>'+
     '<div><h2 style="margin:0 0 8px">'+esc(title)+'</h2>'+
     '<p style="color:var(--muted);line-height:1.6;margin:0">Preview is loaded from Instagram. Tap download to fetch the actual photo / video file.</p>'+
     '<div class="actions"><button class="btn primary" id="dlMedia" type="button">⬇ Download file</button>'+
@@ -382,6 +381,7 @@ function renderMedia(parsed){
   fetchMediaDownload(parsed);
 }
 function fetchMediaDownload(parsed){
+  if(parsed.type==='story-link') return;
   var out=document.getElementById('mediaOut'); if(!out)return;
   setBusy(true,'Fetching…');
   cobaltFetch(parsed.url).then(function(j){
@@ -421,20 +421,33 @@ function fetchMediaDownload(parsed){
 }
 
 /* ---------- Render: profile + stories ---------- */
-function renderProfileFallback(username,errMsg){
+function storyPanelHtml(username){
+  return '<div class="card" style="margin-top:18px"><h3 class="sectiontitle" style="margin-top:0">Story</h3>'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0">Instagram only plays this story after login on its own page, so it cannot be played inside this site. Use one of these options instead:</p>'+
+    '<div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://www.instagram.com/stories/'+encodeURIComponent(username)+'/">Watch story on Instagram</a>'+
+    '<a class="btn ghost" target="_blank" rel="noopener" href="https://dumpor.com/v/'+encodeURIComponent(username)+'">Try anonymous viewer</a></div>'+
+    '<p class="hint">The anonymous viewer may ask for a human check before it shows anything.</p></div>';
+}
+function renderProfileFallback(username,errMsg,opts){
+  opts=opts||{};
   result.innerHTML='<div class="card"><div class="profilehead">'+
     '<div class="ring"><div class="initial">'+esc(username.charAt(0).toUpperCase())+'</div></div>'+
     '<div><h2>@'+esc(username)+'</h2><div class="fullname">Public profile lookup</div></div></div>'+
     '<div class="empty" style="margin-top:18px"><b>Instagram did not return this profile just now.</b><br>'+esc(errMsg)+
     '<br><br>This usually means the account is private, the username is wrong, or Instagram is rate-limiting free lookups. Check the spelling, wait a minute and try again — or paste a direct story / post link to download it.</div>'+
     '<div class="actions"><button class="btn primary" id="retryBtn" type="button">↻ Try again</button>'+
-    '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/'+encodeURIComponent(username)+'/">Open on Instagram</a></div></div>';
-  document.getElementById('retryBtn').addEventListener('click',function(){ loadProfile(username); });
+    '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/'+encodeURIComponent(username)+'/">Open on Instagram</a></div></div>'+
+    (opts.story?storyPanelHtml(username):'')+
+    '<div class="card" style="margin-top:18px">'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0 0 14px">Instagram blocked the direct lookup, so the official Instagram profile preview is shown below instead.</p>'+
+    '<iframe title="Official Instagram profile preview for @'+esc(username)+'" src="https://www.instagram.com/'+encodeURIComponent(username)+'/embed/" loading="lazy" allowtransparency="true" style="width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff;display:block"></iframe></div>';
+  document.getElementById('retryBtn').addEventListener('click',function(){ loadProfile(username,opts); });
   result.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function loadProfile(username){
+function loadProfile(username,opts){
+  opts=opts||{};
   setBusy(true,'Loading…'); result.innerHTML='';
-  showStatus('info','Loading public profile <b>@'+esc(username)+'</b>…');
+  showStatus('info',opts.story?('Loading <b>@'+esc(username)+'</b> to check for their story…'):('Loading public profile <b>@'+esc(username)+'</b>…'));
   igJSON('https://i.instagram.com/api/v1/users/web_profile_info/?username='+encodeURIComponent(username))
   .then(function(j){
     var u=j&&j.data&&j.data.user;
@@ -461,7 +474,7 @@ function loadProfile(username){
   }).catch(function(e){
     setBusy(false);
     showStatus('error','Could not load <b>@'+esc(username)+'</b> right now.');
-    renderProfileFallback(username,'Instagram refused or timed out on the free public lookup ('+esc(e.message||'network error')+').');
+    renderProfileFallback(username,'Instagram refused or timed out on the free public lookup ('+esc(e.message||'network error')+').',opts);
   });
 }
 function renderProfile(u){
@@ -751,6 +764,8 @@ form.addEventListener('submit',function(ev){
     loadProfile(parsed.username);
   }else if(parsed.type==='highlight-link'){
     loadHighlightLink(parsed);
+  }else if(parsed.type==='story-link'){
+    loadProfile(parsed.username,{story:true});
   }else{
     renderMedia(parsed);
   }
