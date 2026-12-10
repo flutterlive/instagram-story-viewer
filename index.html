@@ -215,7 +215,7 @@ footer p{margin:14px 0 0;max-width:820px}
     <li><b>Public accounts only.</b> Private accounts, close-friends stories and deleted or expired stories (older than 24 hours) cannot be viewed by anyone outside Instagram — no website can honestly offer that.</li>
     <li><b>No login, ever.</b> Never enter your Instagram password on a viewer site. This page never asks for it.</li>
     <li><b>Instagram can rate-limit requests.</b> If a story or highlight cannot be loaded, this page says so honestly instead of showing fake content. Wait a minute and try again, or paste the direct story / highlight / post link into Download by Link.</li>
-    <li><b>Stories, highlights and downloads run through a download service.</b> Its free allowance is 1,000 credits a month — a story or highlight check uses 5 credits, a post or reel 2 — so lookups stop when the allowance is used up until it renews. Private accounts still cannot be viewed.</li>
+    <li><b>Post and reel downloads use the free download service first.</b> No credits are used for those — the API allowance is only used if that service fails. Story and highlight checks use 5 credits each from the 1,000-credits-a-month free allowance, so story and highlight lookups stop when the allowance is used up until it renews. Private accounts still cannot be viewed.</li>
   </ul></div>
 
   <h2 class="big" id="faq">Frequently asked questions</h2>
@@ -506,10 +506,24 @@ function renderApiMediaItems(out,items,parsed){
       downloadFile(it.vid||it.img,apiFilename(it,parsed,Number(b.dataset.dl)),b); });
   });
 }
+/* Post / reel downloads try the original Cobalt servers first (as the
+   site was first built); the /api/ig proxy is only a fallback if every
+   Cobalt server fails. Story and highlight links do not come through
+   here — they keep using /api/ig first, exactly as before. */
 function fetchMediaDownload(parsed){
   if(parsed.type==='story-link') return;
   var out=document.getElementById('mediaOut'); if(!out)return;
   if(parsed.type!=='media'){ fetchMediaDownloadCobalt(parsed,null); return; }
+  setBusy(true,'Fetching…');
+  cobaltFetch(parsed.url).then(function(j){
+    if(!renderCobaltResult(out,j)) throw new Error('unexpected-response');
+    setBusy(false);
+  }).catch(function(){
+    fetchMediaDownloadApi(parsed);
+  });
+}
+function fetchMediaDownloadApi(parsed){
+  var out=document.getElementById('mediaOut'); if(!out)return;
   setBusy(true,'Fetching…');
   showStatus('info','Fetching your file through the download service…');
   apiFetch(parsed.url).then(function(data){
@@ -519,50 +533,61 @@ function fetchMediaDownload(parsed){
     renderApiMediaItems(out,items,parsed);
     showStatus('success','Done — your file is ready above. Save it soon; download links expire after a while.');
   }).catch(function(apiErr){
-    fetchMediaDownloadCobalt(parsed,apiErr);
+    setBusy(false);
+    showMediaDownloadError(out,apiErr);
   });
+}
+function renderCobaltResult(out,j){
+  if((j.status==='tunnel'||j.status==='redirect')&&j.url){
+    var isVid=/\.(mp4|mov|webm)(\?|$)/i.test(j.filename||j.url);
+    out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(j.url))+'"></video>'
+                         :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(mediaProxy(j.url))+'">')+
+      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button></div>';
+    document.getElementById('dlFile').addEventListener('click',function(){
+      downloadFile(j.url,j.filename||('instagram.'+extOf(j.url,isVid)),this); });
+    showStatus('success','Done — your file is ready. Save it soon; download links expire after a while.');
+    return true;
+  }
+  if(j.status==='picker'&&j.picker&&j.picker.length){
+    out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+j.picker.length+' files in this post</h3><div class="grid">'+
+      j.picker.map(function(it,i){
+        var isVid=it.type==='video';
+        return '<div class="tile" style="cursor:default">'+
+          (isVid?'<video muted playsinline preload="metadata" src="'+esc(mediaProxy(it.url))+'"></video>'
+                :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(it.thumb||it.url))+'">')+
+          '<div class="cap"><span>'+(isVid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
+          '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
+      }).join('')+'</div>';
+    out.querySelectorAll('[data-dl]').forEach(function(b){
+      b.addEventListener('click',function(){ var it=j.picker[Number(b.dataset.dl)];
+        downloadFile(it.url,'instagram-'+(Number(b.dataset.dl)+1)+'.'+extOf(it.url,it.type==='video'),b); });
+    });
+    showStatus('success','Done — choose which files to save.');
+    return true;
+  }
+  return false;
+}
+function showMediaDownloadError(out,apiErr){
+  if(isQuotaError(apiErr)){
+    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>'+esc(QUOTA_MSG)+'</div>';
+    showStatus('error',esc(QUOTA_MSG)+' The preview above still works if the post is public.');
+    return;
+  }
+  out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now.'+(apiErr?('<br>The download service said: '+esc(apiErr.message)):'')+'<br>Make sure the link is a public post / reel / story, wait a minute, and tap <b>Download file</b> again.</div>';
+  showStatus('error','Download failed for this link. The preview above still works if the post is public.');
 }
 function fetchMediaDownloadCobalt(parsed,apiErr){
   var out=document.getElementById('mediaOut'); if(!out)return;
   setBusy(true,'Fetching…');
   cobaltFetch(parsed.url).then(function(j){
     setBusy(false);
-    if((j.status==='tunnel'||j.status==='redirect')&&j.url){
-      var isVid=/\.(mp4|mov|webm)(\?|$)/i.test(j.filename||j.url);
-      out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(j.url))+'"></video>'
-                           :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(mediaProxy(j.url))+'">')+
-        '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button></div>';
-      document.getElementById('dlFile').addEventListener('click',function(){
-        downloadFile(j.url,j.filename||('instagram.'+extOf(j.url,isVid)),this); });
-      showStatus('success','Done — your file is ready. Save it soon; download links expire after a while.');
-    }else if(j.status==='picker'&&j.picker&&j.picker.length){
-      out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+j.picker.length+' files in this post</h3><div class="grid">'+
-        j.picker.map(function(it,i){
-          var isVid=it.type==='video';
-          return '<div class="tile" style="cursor:default">'+
-            (isVid?'<video muted playsinline preload="metadata" src="'+esc(mediaProxy(it.url))+'"></video>'
-                  :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(it.thumb||it.url))+'">')+
-            '<div class="cap"><span>'+(isVid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
-            '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
-        }).join('')+'</div>';
-      out.querySelectorAll('[data-dl]').forEach(function(b){
-        b.addEventListener('click',function(){ var it=j.picker[Number(b.dataset.dl)];
-          downloadFile(it.url,'instagram-'+(Number(b.dataset.dl)+1)+'.'+extOf(it.url,it.type==='video'),b); });
-      });
-      showStatus('success','Done — choose which files to save.');
-    }else{
+    if(!renderCobaltResult(out,j)){
       out.innerHTML='<div class="empty">The download service returned an unexpected response. Use <b>Open on Instagram</b> above, or try again in a minute.</div>';
       showStatus('error','Could not prepare this download right now.');
     }
   }).catch(function(e){
     setBusy(false);
-    if(isQuotaError(apiErr)){
-      out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>'+esc(QUOTA_MSG)+'</div>';
-      showStatus('error',esc(QUOTA_MSG)+' The preview above still works if the post is public.');
-      return;
-    }
-    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now.'+(apiErr?('<br>The download service said: '+esc(apiErr.message)):'')+'<br>Make sure the link is a public post / reel / story, wait a minute, and tap <b>Download file</b> again.</div>';
-    showStatus('error','Download failed for this link. The preview above still works if the post is public.');
+    showMediaDownloadError(out,apiErr);
   });
 }
 
