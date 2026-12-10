@@ -246,6 +246,7 @@ footer p{margin:14px 0 0;max-width:820px}
       <button id="nextBtn" type="button">Next →</button>
       <button id="closeBtn" type="button">Close ✕</button>
     </div>
+    <div class="meta" id="modalAutoDlNote" hidden></div>
   </div>
 </div>
 
@@ -256,6 +257,7 @@ var input=document.getElementById('input'), form=document.getElementById('form')
     go=document.getElementById('go'), statusEl=document.getElementById('status'),
     result=document.getElementById('result'), hint=document.getElementById('hint');
 var mode='auto', busy=false, storyItems=[], storyIndex=0, storyUser='', storyContext='', storyFilePrefix='';
+var mediaAutoDownload={done:false}, storyAutoDownload={done:false};
 
 var HINTS={
   auto:'Paste a story or highlight link, or any post / reel link — the tool detects it automatically. A bare username also works: it opens that account’s active story. Only <b>public</b> accounts work.',
@@ -430,21 +432,48 @@ function normaliseApiItems(data){
   }).filter(function(x){return x&&(x.img||x.vid)});
 }
 /* ---------- Download helper ---------- */
-function downloadFile(url,filename,btn){
-  url=safeUrl(url); if(!url){ showStatus('error','That download link was not a valid web address.'); return; }
+function downloadFile(url,filename,btn,opts){
+  opts=opts||{};
+  url=safeUrl(url);
+  if(!url){
+    if(!opts.auto) showStatus('error','That download link was not a valid web address.');
+    return Promise.resolve(false);
+  }
   var old=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='Downloading…';}
   var proxied=mediaProxy(url);
-  fetchT(proxied!==url?proxied+'&dl=1':url,{},60000).then(function(r){ if(!r.ok)throw new Error('http'); return r.blob(); })
+  return fetchT(proxied!==url?proxied+'&dl=1':url,{},60000).then(function(r){ if(!r.ok)throw new Error('http'); return r.blob(); })
   .then(function(blob){
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download=filename||'instagram-download'; document.body.appendChild(a); a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
     showStatus('success','Download started — check your downloads folder.');
+    return true;
   }).catch(function(){
+    if(opts.auto) return false;
     window.open(url,'_blank','noopener');
     showStatus('info','The file opened in a new tab — long-press it (or right-click) and choose <b>Save</b> to download.');
-  }).then(function(){ if(btn){btn.disabled=false;btn.textContent=old;} });
+    return false;
+  }).then(function(ok){ if(btn){btn.disabled=false;btn.textContent=old;} return ok; });
+}
+/* Start the save by itself once a single file is ready, through the same
+   downloadFile() path as the Save button. The flag guarantees one automatic
+   download per fetch, so a Cobalt failure followed by the /api/ig fallback
+   success can never trigger a second one. If the automatic save is blocked
+   or fails, an honest note appears next to the fallback button. */
+function triggerAutoDownload(flag,url,filename,btn,noteId,label,canShow){
+  if(flag.done) return;
+  flag.done=true;
+  downloadFile(url,filename,btn,{auto:true}).then(function(ok){
+    if(ok) return;
+    if(btn&&!btn.isConnected) return;
+    if(canShow&&!canShow()) return;
+    var n=document.getElementById(noteId);
+    if(n){
+      n.textContent='Automatic download was blocked — tap '+label+' to download the file.';
+      n.hidden=false;
+    }
+  });
 }
 function extOf(url,isVideo){ var m=String(url).match(/\.(mp4|jpg|jpeg|png|webp)(\?|$)/i); return m?m[1].toLowerCase():(isVideo?'mp4':'jpg'); }
 
@@ -484,10 +513,10 @@ function mediaMetaHtml(item){
   if(item.caption) html+='<p class="media-meta">'+esc(item.caption)+'</p>';
   return html;
 }
-/* Once a file is ready, the result shows its own Save/Download button
-   inside #mediaOut, so the outer #dlMedia button is removed to keep
-   exactly one download button visible. It stays while fetching and on
-   error, where it acts as the retry button. */
+/* Post / reel results have no pre-fetch button: the file fetches on submit
+   and downloads automatically when ready, leaving only its Save button.
+   This only removes the legacy highlight backup button (#dlMedia) once a
+   result or its own retry button is shown, keeping one button visible. */
 function hideOuterDownloadButton(){
   var b=document.getElementById('dlMedia'); if(!b) return;
   var wrap=b.parentElement;
@@ -499,12 +528,10 @@ function renderMedia(parsed){
   var title=parsed.kind==='reel'?'Instagram Reel':'Instagram Post';
   result.innerHTML='<div class="card">'+
     '<h2 style="margin:0 0 8px">'+esc(title)+'</h2>'+
-    '<p style="color:var(--muted);line-height:1.6;margin:0">Tap download to fetch the actual photo / video file for this link.</p>'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0">Your file is being fetched and will download automatically when it is ready.</p>'+
     '<div id="mediaOut" style="margin-top:18px"><div class="linkbox"><b>Fetching your file…</b><br>'+esc(parsed.url)+'</div></div>'+
-    '<div class="actions"><button class="btn primary" id="dlMedia" type="button">⬇ Download file</button></div>'+
     '</div>';
   result.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('dlMedia').addEventListener('click',function(){ fetchMediaDownload(parsed); });
   fetchMediaDownload(parsed);
 }
 function apiFilename(item,parsed,i){
@@ -518,10 +545,14 @@ function renderApiMediaItems(out,items,parsed){
     out.innerHTML=(it.vid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(it.vid))+'"'+(it.img?' poster="'+esc(mediaProxy(it.img))+'"':'')+'></video>'
                          :'<img class="preview" alt="Downloaded media preview" src="'+esc(mediaProxy(it.img))+'">')+
       mediaMetaHtml(it)+
-      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(it.vid?'video':'photo')+'</button></div>';
+      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(it.vid?'video':'photo')+'</button>'+
+      '<span class="hint" id="autoDlNote" style="margin:0;align-self:center" hidden></span></div>';
     hideOuterDownloadButton();
-    document.getElementById('dlFile').addEventListener('click',function(){
+    var saveBtn=document.getElementById('dlFile');
+    saveBtn.addEventListener('click',function(){
       downloadFile(url,apiFilename(it,parsed,null),this); });
+    triggerAutoDownload(mediaAutoDownload,url,apiFilename(it,parsed,null),saveBtn,
+      'autoDlNote','Save '+(it.vid?'video':'photo'));
     return;
   }
   out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+items.length+' files in this post</h3><div class="grid">'+
@@ -545,6 +576,8 @@ function renderApiMediaItems(out,items,parsed){
 function fetchMediaDownload(parsed){
   if(parsed.type==='story-link') return;
   var out=document.getElementById('mediaOut'); if(!out)return;
+  mediaAutoDownload.done=false;
+  out.innerHTML='<div class="linkbox"><b>Fetching your file…</b><br>'+esc(parsed.url)+'</div>';
   if(parsed.type!=='media'){ fetchMediaDownloadCobalt(parsed,null); return; }
   setBusy(true,'Fetching…');
   cobaltFetch(parsed.url).then(function(j){
@@ -566,7 +599,7 @@ function fetchMediaDownloadApi(parsed){
     showStatus('success','Done — your file is ready above. Save it soon; download links expire after a while.');
   }).catch(function(apiErr){
     setBusy(false);
-    showMediaDownloadError(out,apiErr);
+    showMediaDownloadError(out,apiErr,parsed);
   });
 }
 function renderCobaltResult(out,j){
@@ -574,10 +607,15 @@ function renderCobaltResult(out,j){
     var isVid=/\.(mp4|mov|webm)(\?|$)/i.test(j.filename||j.url);
     out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(j.url))+'"></video>'
                          :'<img class="preview" alt="Downloaded media preview" src="'+esc(mediaProxy(j.url))+'">')+
-      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button></div>';
+      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button>'+
+      '<span class="hint" id="autoDlNote" style="margin:0;align-self:center" hidden></span></div>';
     hideOuterDownloadButton();
-    document.getElementById('dlFile').addEventListener('click',function(){
+    var saveBtn=document.getElementById('dlFile');
+    saveBtn.addEventListener('click',function(){
       downloadFile(j.url,j.filename||('instagram.'+extOf(j.url,isVid)),this); });
+    triggerAutoDownload(mediaAutoDownload,j.url,
+      j.filename||('instagram.'+extOf(j.url,isVid)),saveBtn,
+      'autoDlNote','Save '+(isVid?'video':'photo'));
     showStatus('success','Done — your file is ready. Save it soon; download links expire after a while.');
     return true;
   }
@@ -601,14 +639,18 @@ function renderCobaltResult(out,j){
   }
   return false;
 }
-function showMediaDownloadError(out,apiErr){
+function showMediaDownloadError(out,apiErr,parsed){
+  var retry=parsed?'<div class="actions"><button class="btn primary" id="retryDl" type="button">↻ Try again</button></div>':'';
   if(isQuotaError(apiErr)){
-    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>'+esc(QUOTA_MSG)+'</div>';
+    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>'+esc(QUOTA_MSG)+'<br>You can tap <b>Try again</b> to retry the download.</div>'+retry;
     showStatus('error',esc(QUOTA_MSG));
-    return;
+  }else{
+    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now.'+(apiErr?('<br>The download service said: '+esc(apiErr.message)):'')+'<br>Make sure the link is a public post / reel / story, wait a minute, and tap <b>Try again</b>.</div>'+retry;
+    showStatus('error','Download failed for this link. Check that the post is public, wait a minute, and tap Try again.');
   }
-  out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now.'+(apiErr?('<br>The download service said: '+esc(apiErr.message)):'')+'<br>Make sure the link is a public post / reel / story, wait a minute, and tap <b>Download file</b> again.</div>';
-  showStatus('error','Download failed for this link. Check that the post is public, wait a minute, and tap Download file again.');
+  hideOuterDownloadButton();
+  var retryBtn=document.getElementById('retryDl');
+  if(retryBtn&&parsed) retryBtn.addEventListener('click',function(){ fetchMediaDownload(parsed); });
 }
 function fetchMediaDownloadCobalt(parsed,apiErr){
   var out=document.getElementById('mediaOut'); if(!out)return;
@@ -621,7 +663,7 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
     }
   }).catch(function(e){
     setBusy(false);
-    showMediaDownloadError(out,apiErr);
+    showMediaDownloadError(out,apiErr,parsed);
   });
 }
 
@@ -649,6 +691,7 @@ function wireWatchStory(container,username){
 /* Grid of story/highlight items from the download service, opening in the
    existing full-screen viewer (Prev / Next / Download). */
 function renderApiStoryResult(o){
+  storyAutoDownload.done=false;
   function arm(){
     storyItems=o.items; storyUser=o.username||'instagram';
     storyContext=o.context||''; storyFilePrefix=o.filePrefix||((o.username||'instagram')+'-story');
@@ -752,6 +795,7 @@ function loadHighlightLinkLegacy(parsed,apiErr){
   document.getElementById('dlMedia').addEventListener('click',function(){ fetchMediaDownload(parsed); });
   fetchHighlightItems(parsed.reelId).then(function(r){
     setBusy(false);
+    storyAutoDownload.done=false;
     var title=r.title||'Highlight', user=r.username||'instagram', myItems=r.items;
     function arm(){
       storyItems=myItems; storyUser=user; storyContext=title;
@@ -786,6 +830,10 @@ function loadHighlightLinkLegacy(parsed,apiErr){
 
 /* ---------- Story modal ---------- */
 var modal=document.getElementById('modal'), stage=document.getElementById('stageMedia'), meta=document.getElementById('stageMeta');
+function storyDownloadFilename(s,i){
+  var url=s.vid||s.img;
+  return (storyFilePrefix||(storyUser+'-story'))+'-'+(i+1)+'.'+extOf(url,!!s.vid);
+}
 function openStory(i){
   if(!storyItems.length)return;
   storyIndex=(i+storyItems.length)%storyItems.length;
@@ -795,6 +843,11 @@ function openStory(i){
   var when=s.taken?new Date(s.taken*1000).toLocaleString():'';
   meta.textContent='@'+storyUser+' · '+(storyContext?storyContext+' · ':'Story ')+(storyIndex+1)+' of '+storyItems.length+(when?' · '+when:'');
   modal.classList.add('open');
+  var note=document.getElementById('modalAutoDlNote'); if(note) note.hidden=true;
+  var shownIndex=storyIndex;
+  triggerAutoDownload(storyAutoDownload,s.vid||s.img,storyDownloadFilename(s,shownIndex),
+    document.getElementById('dlBtn'),'modalAutoDlNote','Download',
+    function(){ return storyIndex===shownIndex&&modal.classList.contains('open'); });
 }
 function closeStory(){ modal.classList.remove('open'); stage.innerHTML=''; }
 document.getElementById('closeBtn').addEventListener('click',closeStory);
@@ -802,8 +855,7 @@ document.getElementById('prevBtn').addEventListener('click',function(){openStory
 document.getElementById('nextBtn').addEventListener('click',function(){openStory(storyIndex+1)});
 document.getElementById('dlBtn').addEventListener('click',function(){
   var s=storyItems[storyIndex]; if(!s)return;
-  var url=s.vid||s.img;
-  downloadFile(url,(storyFilePrefix||(storyUser+'-story'))+'-'+(storyIndex+1)+'.'+extOf(url,!!s.vid),this);
+  downloadFile(s.vid||s.img,storyDownloadFilename(s,storyIndex),this);
 });
 modal.addEventListener('click',function(e){ if(e.target===modal)closeStory(); });
 document.addEventListener('keydown',function(e){
