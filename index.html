@@ -484,6 +484,16 @@ function mediaMetaHtml(item){
   if(item.caption) html+='<p class="media-meta">'+esc(item.caption)+'</p>';
   return html;
 }
+/* Once a file is ready, the result shows its own Save/Download button
+   inside #mediaOut, so the outer #dlMedia button is removed to keep
+   exactly one download button visible. It stays while fetching and on
+   error, where it acts as the retry button. */
+function hideOuterDownloadButton(){
+  var b=document.getElementById('dlMedia'); if(!b) return;
+  var wrap=b.parentElement;
+  b.remove();
+  if(wrap&&wrap.classList.contains('actions')&&!wrap.querySelector('button,a')) wrap.remove();
+}
 function renderMedia(parsed){
   if(parsed.type==='story-link'){ loadStoryLink(parsed); return; }
   var title=parsed.kind==='reel'?'Instagram Reel':'Instagram Post';
@@ -509,6 +519,7 @@ function renderApiMediaItems(out,items,parsed){
                          :'<img class="preview" alt="Downloaded media preview" src="'+esc(mediaProxy(it.img))+'">')+
       mediaMetaHtml(it)+
       '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(it.vid?'video':'photo')+'</button></div>';
+    hideOuterDownloadButton();
     document.getElementById('dlFile').addEventListener('click',function(){
       downloadFile(url,apiFilename(it,parsed,null),this); });
     return;
@@ -521,6 +532,7 @@ function renderApiMediaItems(out,items,parsed){
         '<div class="cap"><span>'+(it.vid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
         '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
     }).join('')+'</div>';
+  hideOuterDownloadButton();
   out.querySelectorAll('[data-dl]').forEach(function(b){
     b.addEventListener('click',function(){ var it=items[Number(b.dataset.dl)];
       downloadFile(it.vid||it.img,apiFilename(it,parsed,Number(b.dataset.dl)),b); });
@@ -563,6 +575,7 @@ function renderCobaltResult(out,j){
     out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(j.url))+'"></video>'
                          :'<img class="preview" alt="Downloaded media preview" src="'+esc(mediaProxy(j.url))+'">')+
       '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button></div>';
+    hideOuterDownloadButton();
     document.getElementById('dlFile').addEventListener('click',function(){
       downloadFile(j.url,j.filename||('instagram.'+extOf(j.url,isVid)),this); });
     showStatus('success','Done — your file is ready. Save it soon; download links expire after a while.');
@@ -578,6 +591,7 @@ function renderCobaltResult(out,j){
           '<div class="cap"><span>'+(isVid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
           '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
       }).join('')+'</div>';
+    hideOuterDownloadButton();
     out.querySelectorAll('[data-dl]').forEach(function(b){
       b.addEventListener('click',function(){ var it=j.picker[Number(b.dataset.dl)];
         downloadFile(it.url,'instagram-'+(Number(b.dataset.dl)+1)+'.'+extOf(it.url,it.type==='video'),b); });
