@@ -210,7 +210,7 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
     <li><b>Public accounts only.</b> Private accounts, close-friends stories and deleted or expired stories (older than 24 hours) cannot be viewed by anyone outside Instagram — no website can honestly offer that.</li>
     <li><b>No login, ever.</b> Never enter your Instagram password on a viewer site. This page never asks for it.</li>
     <li><b>Instagram can rate-limit requests.</b> Highlights and stories sometimes need a login on Instagram's side; if that happens this page says so honestly instead of showing fake highlights. Wait a minute and try again, or paste the direct story / highlight / post link into Download by Link.</li>
-    <li><b>Logged-out lookups are often blocked.</b> Instagram now blocks most logged-out profile/story lookups, so when that happens this page shows Instagram's official profile preview instead, and stories themselves can only be watched on Instagram after login (or via an anonymous viewer link).</li>
+    <li><b>Stories, highlights and downloads run through a download service.</b> Its free allowance is 1,000 credits a month — a story or highlight check uses 5 credits, a post or reel 2 — so lookups stop when the allowance is used up until it renews. Private accounts still cannot be viewed. Logged-out profile lookups are often blocked by Instagram, so when that happens this page shows Instagram's official profile preview instead.</li>
   </ul></div>
 
   <h2 class="big" id="faq">Frequently asked questions</h2>
@@ -218,7 +218,7 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
   <details><summary>How do I view and download highlights?</summary><p>Enter a public username — if Instagram returns the account's highlights, they appear as a tray of circles under the profile. Tap a highlight to watch its photos and videos full-screen and download each one. You can also paste a direct highlight link (instagram.com/stories/highlights/…) into the box above. If Instagram blocks the highlight lookup, the page shows “Highlights could not be loaded” rather than fake highlights.</p></details>
   <details><summary>How do I download a reel or video?</summary><p>Copy the link from Instagram's Share button, paste it here in Download by Link mode, and tap Download. The video file is fetched and saved to your device.</p></details>
   <details><summary>Will they know I viewed their story?</summary><p>This tool never logs in as you, so your name does not appear in their viewer list. It only reads public content.</p></details>
-  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the username may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the spelling, make sure the account is public, wait a minute and retry. Instagram now blocks most logged-out profile/story lookups, so when that happens this page shows Instagram's official profile preview instead, and stories themselves can only be watched on Instagram after login (or via an anonymous viewer link).</p></details>
+  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the username may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the spelling, make sure the account is public, wait a minute and retry. Instagram blocks most logged-out profile lookups, so when that happens this page shows Instagram's official profile preview instead. Story, highlight and post links load here through a download service; if that fails too, the page says why — the account may be private, the story expired, or the service's free monthly allowance may be used up.</p></details>
   <details><summary>Is downloading allowed?</summary><p>Download only content you have the right to save, and respect the creator's rights when reusing it. All content belongs to its respective owners.</p></details>
 
   <footer>
@@ -328,6 +328,129 @@ function igJSON(url){
   return chain.catch(function(){ throw firstErr||new Error('failed'); });
 }
 
+/* ---------- Server-side download service proxy (/api/ig) ---------- */
+/* The API key lives only in a server env var; this page only ever calls
+   the same-origin proxy with the Instagram link. */
+var QUOTA_MSG='The free API allowance for this month is used up. Story and highlight lookups will work again when it renews, or on a higher plan.';
+function isQuotaError(e){
+  return !!e && (e.status===429 || /quota|credit|limit|payment/i.test(e.message||''));
+}
+function apiErrorText(e){
+  if(isQuotaError(e)) return QUOTA_MSG;
+  return (e&&e.message)||'The download service failed.';
+}
+function apiFetch(igUrl){
+  return fetchT('/api/ig?url='+encodeURIComponent(igUrl),
+    {headers:{'Accept':'application/json'}},30000)
+  .then(function(r){
+    return r.text().then(function(txt){
+      var j=null;
+      try{ j=JSON.parse(txt); }catch(e){}
+      if(!r.ok || (j&&j.ok===false)){
+        var msg=(j&&(j.error||j.message))||('Download service error (HTTP '+r.status+').');
+        if(typeof msg!=='string') msg=JSON.stringify(msg);
+        var err=new Error(msg); err.status=r.status; throw err;
+      }
+      if(!j) throw new Error('The download service returned an unreadable response.');
+      return j;
+    });
+  },function(e){
+    if(e&&e.name==='AbortError')
+      throw new Error('The download service timed out after 30 seconds. Try again.');
+    throw new Error('Could not reach the download service. Check your connection and try again.');
+  });
+}
+/* Normalise a /fetch response — a single media object, an items / picker /
+   medias list, or either wrapped in data/result — into [{img,vid,taken}]. */
+function apiMediaList(data,depth){
+  if(!data||depth>3) return [];
+  if(Array.isArray(data)) return data;
+  if(typeof data!=='object') return [];
+  var keys=['items','picker','medias','media','stories','story','highlights','carousel','children','results','files'];
+  for(var i=0;i<keys.length;i++){
+    if(Array.isArray(data[keys[i]])&&data[keys[i]].length) return data[keys[i]];
+  }
+  var wrappers=['data','result'];
+  for(var k=0;k<wrappers.length;k++){
+    var inner=data[wrappers[k]];
+    if(inner&&(Array.isArray(inner)||typeof inner==='object')){
+      var list=apiMediaList(inner,depth+1);
+      if(list.length) return list;
+    }
+  }
+  return [data];
+}
+function normaliseApiItems(data){
+  return apiMediaList(data,0).map(function(e){
+    if(typeof e==='string') e={url:e};
+    if(!e||typeof e!=='object') return null;
+    var igVid=e.video_versions&&e.video_versions[0]&&e.video_versions[0].url;
+    var igImg=e.image_versions2&&e.image_versions2.candidates&&
+      e.image_versions2.candidates[0]&&e.image_versions2.candidates[0].url;
+    var url=safeUrl(e.download_url||e.downloadUrl||e.video_url||e.videoUrl||igVid||
+      e.url||e.image_url||e.imageUrl||igImg||e.file_url||e.media_url||e.src||'');
+    var thumb=safeUrl(e.thumbnail||e.thumb||e.poster||e.thumbnail_url||e.thumbnailUrl||
+      e.preview||igImg||'');
+    if(!url&&thumb) url=thumb;
+    if(!url) return null;
+    var type=String(e.type||e.media_type||e.kind||'').toLowerCase();
+    var isVid;
+    if(/video|reel|movie|mp4/.test(type)||type==='2') isVid=true;
+    else if(/image|photo|picture/.test(type)||type==='1') isVid=false;
+    else if(e.video_url||e.videoUrl||igVid) isVid=true;
+    else isVid=/\.(mp4|mov|webm)(\?|#|$)/i.test(url);
+    var taken=e.taken_at||e.taken||e.timestamp||e.created_at||0;
+    if(typeof taken==='string'&&!/^\d+$/.test(taken)){
+      var parsedDate=Date.parse(taken); taken=isNaN(parsedDate)?0:Math.floor(parsedDate/1000);
+    }
+    taken=Number(taken)||0;
+    if(taken>1e12) taken=Math.floor(taken/1000);
+    return {img:isVid?thumb:(url||thumb),vid:isVid?url:'',taken:taken,
+            caption:e.caption||e.title||'',filename:e.filename||e.file_name||''};
+  }).filter(function(x){return x&&(x.img||x.vid)});
+}
+/* Defensive profile check: only treat a /fetch response as a profile when it
+   really carries bio / follower-count fields. Returns a user object shaped
+   like the direct-API one renderProfile expects, or null. */
+function apiProfileUser(data,username){
+  if(!data||typeof data!=='object') return null;
+  var candidates=[data,data.data,data.result,data.user,data.profile,
+                  data.data&&data.data.user,data.result&&data.result.user];
+  for(var i=0;i<candidates.length;i++){
+    var c=candidates[i];
+    if(!c||typeof c!=='object'||Array.isArray(c)) continue;
+    var bio=c.biography||c.bio||'';
+    var followers=c.follower_count!=null?c.follower_count
+      :(c.followers_count!=null?c.followers_count
+      :(typeof c.followers==='number'?c.followers
+      :(c.edge_followed_by&&c.edge_followed_by.count)));
+    if(!bio&&followers==null) continue;
+    var following=c.following_count!=null?c.following_count
+      :(typeof c.following==='number'?c.following
+      :(c.edge_follow&&c.edge_follow.count));
+    var posts=c.media_count!=null?c.media_count
+      :(c.posts_count!=null?c.posts_count
+      :(c.post_count!=null?c.post_count
+      :(c.edge_owner_to_timeline_media&&c.edge_owner_to_timeline_media.count)));
+    return {
+      id:c.id||c.pk||c.user_id||'',
+      username:c.username||username,
+      full_name:c.full_name||c.name||'',
+      biography:bio,
+      profile_pic_url_hd:safeUrl(c.profile_pic_url_hd||c.profile_pic_url||
+        c.profile_picture||c.avatar||c.image_url||c.thumbnail||''),
+      is_verified:!!(c.is_verified||c.verified),
+      is_private:!!(c.is_private||c.private),
+      category_name:c.category_name||c.category||'',
+      external_url:c.external_url||c.website||'',
+      edge_owner_to_timeline_media:{count:posts,edges:[]},
+      edge_followed_by:{count:followers},
+      edge_follow:{count:following}
+    };
+  }
+  return null;
+}
+
 /* ---------- Download helper ---------- */
 function downloadFile(url,filename,btn){
   url=safeUrl(url); if(!url){ showStatus('error','That download link was not a valid web address.'); return; }
@@ -367,7 +490,7 @@ function cobaltFetch(url){
 
 /* ---------- Render: media link (post / reel only — never story links) ---------- */
 function renderMedia(parsed){
-  if(parsed.type==='story-link'){ loadProfile(parsed.username,{story:true}); return; }
+  if(parsed.type==='story-link'){ loadStoryLink(parsed); return; }
   var title=parsed.kind==='reel'?'Instagram Reel':'Instagram Post';
   var embed='<iframe title="Instagram preview" src="https://www.instagram.com/'+parsed.kind+'/'+encodeURIComponent(parsed.code)+'/embed/captioned/" loading="lazy" allowtransparency="true"></iframe>';
   result.innerHTML='<div class="card"><div class="embedbox"><div>'+embed+'</div>'+
@@ -380,8 +503,52 @@ function renderMedia(parsed){
   document.getElementById('dlMedia').addEventListener('click',function(){ fetchMediaDownload(parsed); });
   fetchMediaDownload(parsed);
 }
+function apiFilename(item,parsed,i){
+  if(item.filename&&/\.[a-z0-9]{2,4}$/i.test(item.filename)) return item.filename;
+  var url=item.vid||item.img;
+  return 'instagram-'+(parsed.code||'media')+(i!=null?'-'+(i+1):'')+'.'+extOf(url,!!item.vid);
+}
+function renderApiMediaItems(out,items,parsed){
+  if(items.length===1){
+    var it=items[0], url=it.vid||it.img;
+    out.innerHTML=(it.vid?'<video class="preview" controls playsinline src="'+esc(it.vid)+'"'+(it.img?' poster="'+esc(it.img)+'"':'')+'></video>'
+                         :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(it.img)+'">')+
+      (it.caption?'<p style="color:var(--muted);line-height:1.6;margin:12px 0 0">'+esc(it.caption)+'</p>':'')+
+      '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(it.vid?'video':'photo')+'</button></div>';
+    document.getElementById('dlFile').addEventListener('click',function(){
+      downloadFile(url,apiFilename(it,parsed,null),this); });
+    return;
+  }
+  out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+items.length+' files in this post</h3><div class="grid">'+
+    items.map(function(it,i){
+      return '<div class="tile" style="cursor:default">'+
+        (it.vid?'<video muted playsinline preload="metadata"'+(it.img?' poster="'+esc(it.img)+'"':'')+' src="'+esc(it.vid)+'"></video>'
+               :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(it.img)+'">')+
+        '<div class="cap"><span>'+(it.vid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
+        '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
+    }).join('')+'</div>';
+  out.querySelectorAll('[data-dl]').forEach(function(b){
+    b.addEventListener('click',function(){ var it=items[Number(b.dataset.dl)];
+      downloadFile(it.vid||it.img,apiFilename(it,parsed,Number(b.dataset.dl)),b); });
+  });
+}
 function fetchMediaDownload(parsed){
   if(parsed.type==='story-link') return;
+  var out=document.getElementById('mediaOut'); if(!out)return;
+  if(parsed.type!=='media'){ fetchMediaDownloadCobalt(parsed,null); return; }
+  setBusy(true,'Fetching…');
+  showStatus('info','Fetching your file through the download service…');
+  apiFetch(parsed.url).then(function(data){
+    var items=normaliseApiItems(data);
+    if(!items.length) throw new Error('The download service returned no downloadable file for this link.');
+    setBusy(false);
+    renderApiMediaItems(out,items,parsed);
+    showStatus('success','Done — your file is ready above. Save it soon; download links expire after a while.');
+  }).catch(function(apiErr){
+    fetchMediaDownloadCobalt(parsed,apiErr);
+  });
+}
+function fetchMediaDownloadCobalt(parsed,apiErr){
   var out=document.getElementById('mediaOut'); if(!out)return;
   setBusy(true,'Fetching…');
   cobaltFetch(parsed.url).then(function(j){
@@ -415,18 +582,89 @@ function fetchMediaDownload(parsed){
     }
   }).catch(function(e){
     setBusy(false);
-    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now. Make sure the link is a public post / reel / story, wait a minute, and tap <b>Download file</b> again.</div>';
+    if(isQuotaError(apiErr)){
+      out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>'+esc(QUOTA_MSG)+'</div>';
+      showStatus('error',esc(QUOTA_MSG)+' The preview above still works if the post is public.');
+      return;
+    }
+    out.innerHTML='<div class="empty"><b>Download could not be fetched.</b><br>The post may be private, removed, or Instagram is limiting the free download servers right now.'+(apiErr?('<br>The download service said: '+esc(apiErr.message)):'')+'<br>Make sure the link is a public post / reel / story, wait a minute, and tap <b>Download file</b> again.</div>';
     showStatus('error','Download failed for this link. The preview above still works if the post is public.');
   });
 }
 
 /* ---------- Render: profile + stories ---------- */
-function storyPanelHtml(username){
+function storyPanelHtml(username,failMsg){
+  var intro=failMsg
+    ? 'The story could not be loaded here just now: '+esc(failMsg)+'<br>It may have expired (stories last 24 hours), the account may be private, or the download service may be busy. Try again here, or use one of these options:'
+    : 'Watch <b>@'+esc(username)+'</b>’s active story right here — photos and videos play on this site and can be downloaded, no Instagram login needed.';
   return '<div class="card" style="margin-top:18px"><h3 class="sectiontitle" style="margin-top:0">Story</h3>'+
-    '<p style="color:var(--muted);line-height:1.6;margin:0">Instagram only plays this story after login on its own page, so it cannot be played inside this site. Use one of these options instead:</p>'+
-    '<div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://www.instagram.com/stories/'+encodeURIComponent(username)+'/">Watch story on Instagram</a>'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0">'+intro+'</p>'+
+    '<div class="actions"><button class="btn primary" type="button" data-watch-story>▶ '+(failMsg?'Try again here':'Watch story here')+'</button>'+
+    '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/stories/'+encodeURIComponent(username)+'/">Watch story on Instagram</a>'+
     '<a class="btn ghost" target="_blank" rel="noopener" href="https://dumpor.com/v/'+encodeURIComponent(username)+'">Try anonymous viewer</a></div>'+
     '<p class="hint">The anonymous viewer may ask for a human check before it shows anything.</p></div>';
+}
+function wireWatchStory(container,username){
+  if(!container) return;
+  container.querySelectorAll('[data-watch-story]').forEach(function(b){
+    b.addEventListener('click',function(){
+      loadStoryLink({type:'story-link',username:username,
+        url:'https://www.instagram.com/stories/'+username+'/'});
+    });
+  });
+}
+function profileEmbedHtml(username){
+  return '<div class="card" style="margin-top:18px">'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0 0 14px">Instagram blocked the direct lookup, so the official Instagram profile preview is shown below instead.</p>'+
+    '<iframe title="Official Instagram profile preview for @'+esc(username)+'" src="https://www.instagram.com/'+encodeURIComponent(username)+'/embed/" loading="lazy" allowtransparency="true" style="width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff;display:block"></iframe></div>';
+}
+/* Grid of story/highlight items from the download service, opening in the
+   existing full-screen viewer (Prev / Next / Download). */
+function renderApiStoryResult(o){
+  function arm(){
+    storyItems=o.items; storyUser=o.username||'instagram';
+    storyContext=o.context||''; storyFilePrefix=o.filePrefix||((o.username||'instagram')+'-story');
+  }
+  result.innerHTML='<div class="card"><h2 style="margin:0 0 8px">'+esc(o.title)+'</h2>'+
+    '<p style="color:var(--muted);line-height:1.6;margin:0">'+o.items.length+' item'+(o.items.length===1?'':'s')+' loaded. Tap any item to watch it full-screen and download it.</p>'+
+    '<div class="actions"><button class="btn primary" id="watchApi" type="button">▶ Watch</button>'+
+    (o.url?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(o.url)+'">Open on Instagram</a>':'')+'</div>'+
+    '<div class="grid" style="margin-top:18px">'+
+      o.items.map(function(s,i){
+        return '<button class="tile" type="button" data-apiitem="'+i+'">'+
+          (s.vid?'<video muted playsinline preload="metadata"'+(s.img?' poster="'+esc(s.img)+'"':'')+' src="'+esc(s.vid)+'"></video>'
+                :'<img alt="Item '+(i+1)+'" loading="lazy" src="'+esc(s.img)+'">')+
+          '<div class="cap"><span>'+(s.vid?'▶ Video':'Photo')+'</span><span>'+(i+1)+'</span></div></button>';
+      }).join('')+'</div>'+
+    '<p class="hint">Use Prev / Next in the viewer, and its Download button to save each photo or video.</p></div>';
+  result.scrollIntoView({behavior:'smooth',block:'start'});
+  result.querySelectorAll('[data-apiitem]').forEach(function(t){
+    t.addEventListener('click',function(){ arm(); openStory(Number(t.dataset.apiitem)); });
+  });
+  document.getElementById('watchApi').addEventListener('click',function(){ arm(); openStory(0); });
+  if(o.autoOpen){ arm(); openStory(0); }
+}
+function loadStoryLink(parsed){
+  var username=parsed.username;
+  setBusy(true,'Fetching…'); result.innerHTML='';
+  showStatus('info','Loading the story for <b>@'+esc(username)+'</b>…');
+  apiFetch(parsed.url).then(function(data){
+    var items=normaliseApiItems(data);
+    if(!items.length)
+      throw new Error('No active story was returned for @'+username+' — it may have expired (stories last 24 hours), or the account is private.');
+    setBusy(false);
+    renderApiStoryResult({title:'@'+username+' — Story',username:username,items:items,
+      context:'',filePrefix:username+'-story',url:parsed.url,autoOpen:true});
+    showStatus('success','Story loaded — '+items.length+' item'+(items.length===1?'':'s')+' ready to watch and download here.');
+  }).catch(function(e){
+    setBusy(false);
+    var msg=apiErrorText(e);
+    showStatus('error',isQuotaError(e)?esc(msg)
+      :('Could not load <b>@'+esc(username)+'</b>’s story here. '+esc(msg)));
+    result.innerHTML=storyPanelHtml(username,msg)+profileEmbedHtml(username);
+    wireWatchStory(result,username);
+    result.scrollIntoView({behavior:'smooth',block:'start'});
+  });
 }
 function renderProfileFallback(username,errMsg,opts){
   opts=opts||{};
@@ -437,10 +675,9 @@ function renderProfileFallback(username,errMsg,opts){
     '<br><br>This usually means the account is private, the username is wrong, or Instagram is rate-limiting free lookups. Check the spelling, wait a minute and try again — or paste a direct story / post link to download it.</div>'+
     '<div class="actions"><button class="btn primary" id="retryBtn" type="button">↻ Try again</button>'+
     '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/'+encodeURIComponent(username)+'/">Open on Instagram</a></div></div>'+
-    (opts.story?storyPanelHtml(username):'')+
-    '<div class="card" style="margin-top:18px">'+
-    '<p style="color:var(--muted);line-height:1.6;margin:0 0 14px">Instagram blocked the direct lookup, so the official Instagram profile preview is shown below instead.</p>'+
-    '<iframe title="Official Instagram profile preview for @'+esc(username)+'" src="https://www.instagram.com/'+encodeURIComponent(username)+'/embed/" loading="lazy" allowtransparency="true" style="width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff;display:block"></iframe></div>';
+    storyPanelHtml(username)+
+    profileEmbedHtml(username);
+  wireWatchStory(result,username);
   document.getElementById('retryBtn').addEventListener('click',function(){ loadProfile(username,opts); });
   result.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -472,9 +709,35 @@ function loadProfile(username,opts){
       }
     });
   }).catch(function(e){
-    setBusy(false);
-    showStatus('error','Could not load <b>@'+esc(username)+'</b> right now.');
-    renderProfileFallback(username,'Instagram refused or timed out on the free public lookup ('+esc(e.message||'network error')+').',opts);
+    /* Direct lookup blocked. Only use the download service for a profile if
+       it actually returns profile fields (bio / follower counts); otherwise
+       keep the official profile embed fallback. */
+    return apiFetch('https://www.instagram.com/'+username+'/').then(function(data){
+      var u=apiProfileUser(data,username);
+      if(!u) throw e;
+      setBusy(false);
+      renderProfile(u);
+      if(u.is_private){
+        showStatus('info','<b>@'+esc(username)+'</b> is a <b>private</b> account — stories and posts are only visible to approved followers, so they cannot be shown here.');
+        return;
+      }
+      showStatus('success','Profile loaded for <b>@'+esc(u.username)+'</b>.');
+      if(u.id){
+        Promise.all([loadStories(u),loadHighlights(u)]);
+      }else{
+        var hb=document.getElementById('highlightsBox'), sb=document.getElementById('storiesBox');
+        if(hb) hb.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty">The highlights tray was not returned for this profile. Paste a direct highlight link (instagram.com/stories/highlights/…) above to watch one here.</div>';
+        if(sb){
+          sb.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="actions" style="margin-top:0"><button class="btn primary" type="button" data-watch-story>▶ Watch story here</button></div>';
+          wireWatchStory(sb,u.username);
+        }
+      }
+    }).catch(function(e2){
+      setBusy(false);
+      showStatus('error','Could not load <b>@'+esc(username)+'</b> right now.'+
+        (isQuotaError(e2)?(' '+esc(QUOTA_MSG)):''));
+      renderProfileFallback(username,'Instagram refused or timed out on the free public lookup ('+(e.message||'network error')+').',opts);
+    });
   });
 }
 function renderProfile(u){
@@ -586,7 +849,11 @@ function loadStories(u){
     });
     return {count:myItems.length};
   }).catch(function(){
-    if(box) box.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="empty"><b>Stories could not be fetched just now.</b><br>Instagram is limiting the free public story lookup, or there is no active story. Wait a minute and search again — or copy the story link from Instagram and paste it in <b>Download by Link</b> mode.</div>';
+    if(box){
+      box.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="empty"><b>Stories could not be fetched just now.</b><br>Instagram is limiting the free public story lookup, or there is no active story. Load it through the download service instead:</div>'+
+        '<div class="actions"><button class="btn primary" type="button" data-watch-story>▶ Watch story here</button></div>';
+      wireWatchStory(box,u.username);
+    }
     return {error:true,count:0};
   });
 }
@@ -657,7 +924,7 @@ function loadHighlights(u){
     });
     return {count:list.length};
   }).catch(function(){
-    if(box) box.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty"><b>Highlights could not be loaded.</b><br>Instagram did not return highlights for this public profile just now — it often requires a login or rate-limits free lookups, so no highlights are shown rather than guessed. Wait a minute and search again, or paste a direct highlight link (instagram.com/stories/highlights/…) above to open one.</div>';
+    if(box) box.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty"><b>Highlights could not be loaded.</b><br>Instagram did not return highlights for this public profile just now — it often requires a login or rate-limits free lookups, so no highlights are shown rather than guessed. Wait a minute and search again, or paste a direct highlight link (instagram.com/stories/highlights/…) above to watch it here.</div>';
     return {error:true,count:0};
   });
 }
@@ -665,24 +932,52 @@ function openHighlight(hl,username,btn){
   if(!hl||(btn&&btn.disabled)) return;
   if(btn){ btn.disabled=true; btn.setAttribute('aria-busy','true'); }
   showStatus('info','Loading highlight <b>'+esc(hl.title)+'</b>…');
-  fetchHighlightItems(hl.reelId).then(function(r){
+  function done(r){
     storyItems=r.items; storyUser=username||r.username||'instagram';
     storyContext=hl.title; storyFilePrefix=storyUser+'-'+(slugify(hl.title)||'highlight');
     showStatus('success','Highlight <b>'+esc(hl.title)+'</b> loaded — '+r.items.length+' item'+(r.items.length===1?'':'s')+'. Use Prev / Next and Download in the viewer.');
     openStory(0);
-  },function(){
-    showStatus('error','<b>Highlights could not be loaded</b> — “'+esc(hl.title)+'” returned no items just now. Instagram may be requiring a login or rate-limiting; wait a minute and tap it again.');
+  }
+  apiFetch('https://www.instagram.com/stories/highlights/'+hl.id+'/').then(function(data){
+    var items=normaliseApiItems(data);
+    if(!items.length) throw new Error('No items were returned for this highlight.');
+    done({items:items,username:username});
+  }).catch(function(apiErr){
+    /* Fall back to the old direct-API path only if the service failed. */
+    return fetchHighlightItems(hl.reelId).then(done,function(){
+      if(isQuotaError(apiErr)){
+        showStatus('error',esc(QUOTA_MSG));
+      }else{
+        showStatus('error','<b>Highlights could not be loaded</b> — “'+esc(hl.title)+'” returned no items just now. '+esc(apiErrorText(apiErr))+' Wait a minute and tap it again.');
+      }
+    });
   }).then(function(){
     if(btn){ btn.disabled=false; btn.removeAttribute('aria-busy'); }
   });
 }
 function loadHighlightLink(parsed){
+  setBusy(true,'Fetching…'); result.innerHTML='';
+  showStatus('info','Loading this highlight…');
+  apiFetch(parsed.url).then(function(data){
+    var items=normaliseApiItems(data);
+    if(!items.length)
+      throw new Error('No items were returned for this highlight — it may be private or removed.');
+    setBusy(false);
+    renderApiStoryResult({title:'Instagram Highlight',username:'instagram',items:items,
+      context:'Highlight',filePrefix:'instagram-highlight',url:parsed.url,autoOpen:true});
+    showStatus('success','Highlight loaded — '+items.length+' item'+(items.length===1?'':'s')+' ready to watch and download here.');
+  }).catch(function(apiErr){
+    /* Keep the old direct-API path as a fallback if the service failed. */
+    loadHighlightLinkLegacy(parsed,apiErr);
+  });
+}
+function loadHighlightLinkLegacy(parsed,apiErr){
   setBusy(true,'Fetching…');
   showStatus('info','Loading this highlight…');
   result.innerHTML='<div class="card"><h2 style="margin:0 0 8px">Instagram Highlight</h2>'+
     '<p style="color:var(--muted);line-height:1.6;margin:0">Fetching the photos and videos in this highlight. Tap any item to watch it full-screen and download it.</p>'+
     '<div class="actions"><button class="btn primary" id="watchHl" type="button" disabled>▶ Watch highlight</button>'+
-    '<button class="btn ghost" id="dlMedia" type="button">⬇ Try download service</button>'+
+    '<button class="btn ghost" id="dlMedia" type="button">⬇ Try backup download</button>'+
     '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(parsed.url)+'">Open on Instagram</a></div>'+
     '<div id="highlightOut" style="margin-top:18px"><div class="empty">Loading highlight items…</div></div>'+
     '<div id="mediaOut" style="margin-top:18px"></div></div>';
@@ -712,7 +1007,12 @@ function loadHighlightLink(parsed){
   }).catch(function(){
     setBusy(false);
     var out=document.getElementById('highlightOut');
-    if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>Instagram returned no items for this highlight link just now — it may be private, removed, or Instagram is requiring a login / rate-limiting free lookups. Try <b>Try download service</b> above, wait a minute and paste the link again, or open it on Instagram.</div>';
+    if(isQuotaError(apiErr)){
+      if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>'+esc(QUOTA_MSG)+'</div>';
+      showStatus('error',esc(QUOTA_MSG));
+      return;
+    }
+    if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>'+(apiErr?('The download service said: '+esc(apiErr.message)+'<br>'):'')+'Instagram also returned no items for this highlight link — it may be private or removed. Wait a minute and paste the link again, or open it on Instagram.</div>';
     showStatus('error','Highlights could not be loaded for this link right now.');
   });
 }
@@ -761,11 +1061,16 @@ form.addEventListener('submit',function(ev){
       showStatus('error','That is a profile, not a downloadable post. Switch to <b>Profile Viewer</b>, or paste a post / reel / story / highlight link.');
       return;
     }
-    loadProfile(parsed.username);
+    if(mode==='story'){
+      loadStoryLink({type:'story-link',username:parsed.username,
+        url:'https://www.instagram.com/stories/'+parsed.username+'/'});
+    }else{
+      loadProfile(parsed.username);
+    }
   }else if(parsed.type==='highlight-link'){
     loadHighlightLink(parsed);
   }else if(parsed.type==='story-link'){
-    loadProfile(parsed.username,{story:true});
+    loadStoryLink(parsed);
   }else{
     renderMedia(parsed);
   }
