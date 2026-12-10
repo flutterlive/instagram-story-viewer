@@ -268,6 +268,16 @@ document.querySelectorAll('[data-ex]').forEach(function(c){
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function safeUrl(u){ try{ var p=new URL(String(u||'')); return (p.protocol==='http:'||p.protocol==='https:')?p.href:''; }catch(e){ return ''; } }
+function mediaProxy(mediaUrl){
+  try{
+    var host=new URL(String(mediaUrl||'')).hostname.toLowerCase();
+    if(host==='fbcdn.net'||host.endsWith('.fbcdn.net')||
+       host==='cdninstagram.com'||host.endsWith('.cdninstagram.com')||
+       host==='instagram.com'||host.endsWith('.instagram.com'))
+      return '/api/media?url='+encodeURIComponent(mediaUrl);
+  }catch(e){}
+  return mediaUrl;
+}
 function fmt(n){ if(n==null||isNaN(n))return '—'; n=Number(n);
   if(n>=1e9)return (n/1e9).toFixed(1).replace(/\.0$/,'')+'B';
   if(n>=1e6)return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
@@ -456,7 +466,8 @@ function downloadFile(url,filename,btn){
   url=safeUrl(url); if(!url){ showStatus('error','That download link was not a valid web address.'); return; }
   var old=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='Downloading…';}
-  fetchT(url,{},60000).then(function(r){ if(!r.ok)throw new Error('http'); return r.blob(); })
+  var proxied=mediaProxy(url);
+  fetchT(proxied!==url?proxied+'&dl=1':url,{},60000).then(function(r){ if(!r.ok)throw new Error('http'); return r.blob(); })
   .then(function(blob){
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download=filename||'instagram-download'; document.body.appendChild(a); a.click();
@@ -511,8 +522,8 @@ function apiFilename(item,parsed,i){
 function renderApiMediaItems(out,items,parsed){
   if(items.length===1){
     var it=items[0], url=it.vid||it.img;
-    out.innerHTML=(it.vid?'<video class="preview" controls playsinline src="'+esc(it.vid)+'"'+(it.img?' poster="'+esc(it.img)+'"':'')+'></video>'
-                         :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(it.img)+'">')+
+    out.innerHTML=(it.vid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(it.vid))+'"'+(it.img?' poster="'+esc(mediaProxy(it.img))+'"':'')+'></video>'
+                         :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(mediaProxy(it.img))+'">')+
       (it.caption?'<p style="color:var(--muted);line-height:1.6;margin:12px 0 0">'+esc(it.caption)+'</p>':'')+
       '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(it.vid?'video':'photo')+'</button></div>';
     document.getElementById('dlFile').addEventListener('click',function(){
@@ -522,8 +533,8 @@ function renderApiMediaItems(out,items,parsed){
   out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+items.length+' files in this post</h3><div class="grid">'+
     items.map(function(it,i){
       return '<div class="tile" style="cursor:default">'+
-        (it.vid?'<video muted playsinline preload="metadata"'+(it.img?' poster="'+esc(it.img)+'"':'')+' src="'+esc(it.vid)+'"></video>'
-               :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(it.img)+'">')+
+        (it.vid?'<video muted playsinline preload="metadata"'+(it.img?' poster="'+esc(mediaProxy(it.img))+'"':'')+' src="'+esc(mediaProxy(it.vid))+'"></video>'
+               :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(it.img))+'">')+
         '<div class="cap"><span>'+(it.vid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
         '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
     }).join('')+'</div>';
@@ -555,8 +566,8 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
     setBusy(false);
     if((j.status==='tunnel'||j.status==='redirect')&&j.url){
       var isVid=/\.(mp4|mov|webm)(\?|$)/i.test(j.filename||j.url);
-      out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(j.url)+'"></video>'
-                           :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(j.url)+'">')+
+      out.innerHTML=(isVid?'<video class="preview" controls playsinline src="'+esc(mediaProxy(j.url))+'"></video>'
+                           :'<img alt="Downloaded media preview" style="width:100%;border-radius:16px" src="'+esc(mediaProxy(j.url))+'">')+
         '<div class="actions"><button class="btn primary" id="dlFile" type="button">⬇ Save '+(isVid?'video':'photo')+'</button></div>';
       document.getElementById('dlFile').addEventListener('click',function(){
         downloadFile(j.url,j.filename||('instagram.'+extOf(j.url,isVid)),this); });
@@ -566,8 +577,8 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
         j.picker.map(function(it,i){
           var isVid=it.type==='video';
           return '<div class="tile" style="cursor:default">'+
-            (isVid?'<video muted playsinline preload="metadata" src="'+esc(it.url)+'"></video>'
-                  :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(it.thumb||it.url)+'">')+
+            (isVid?'<video muted playsinline preload="metadata" src="'+esc(mediaProxy(it.url))+'"></video>'
+                  :'<img alt="Post photo '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(it.thumb||it.url))+'">')+
             '<div class="cap"><span>'+(isVid?'Video':'Photo')+' '+(i+1)+'</span></div>'+
             '<div style="padding:0 12px 12px"><button class="btn primary" style="width:100%;justify-content:center" data-dl="'+i+'" type="button">⬇ Download</button></div></div>';
         }).join('')+'</div>';
@@ -632,8 +643,8 @@ function renderApiStoryResult(o){
     '<div class="grid" style="margin-top:18px">'+
       o.items.map(function(s,i){
         return '<button class="tile" type="button" data-apiitem="'+i+'">'+
-          (s.vid?'<video muted playsinline preload="metadata"'+(s.img?' poster="'+esc(s.img)+'"':'')+' src="'+esc(s.vid)+'"></video>'
-                :'<img alt="Item '+(i+1)+'" loading="lazy" src="'+esc(s.img)+'">')+
+          (s.vid?'<video muted playsinline preload="metadata"'+(s.img?' poster="'+esc(mediaProxy(s.img))+'"':'')+' src="'+esc(mediaProxy(s.vid))+'"></video>'
+                :'<img alt="Item '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(s.img))+'">')+
           '<div class="cap"><span>'+(s.vid?'▶ Video':'Photo')+'</span><span>'+(i+1)+'</span></div></button>';
       }).join('')+'</div>'+
     '<p class="hint">Use Prev / Next in the viewer, and its Download button to save each photo or video.</p></div>';
@@ -744,7 +755,7 @@ function renderProfile(u){
   var pic=u.profile_pic_url_hd||u.profile_pic_url||'';
   var posts=(u.edge_owner_to_timeline_media&&u.edge_owner_to_timeline_media.edges)||[];
   var html='<div class="card"><div class="profilehead">'+
-    '<div class="ring">'+(pic?'<img alt="Profile photo of @'+esc(u.username)+'" src="'+esc(pic)+'">'
+    '<div class="ring">'+(pic?'<img alt="Profile photo of @'+esc(u.username)+'" src="'+esc(mediaProxy(pic))+'">'
                             :'<div class="initial">'+esc((u.username||'?').charAt(0).toUpperCase())+'</div>')+'</div>'+
     '<div><h2>@'+esc(u.username)+(u.is_verified?' <span class="verified" title="Verified">✔</span>':'')+'</h2>'+
     (u.full_name?'<div class="fullname">'+esc(u.full_name)+'</div>':'')+
@@ -767,7 +778,7 @@ function renderProfile(u){
     html+='<h3 class="sectiontitle">Recent posts</h3><div class="grid">'+posts.slice(0,12).map(function(e){
       var n=e.node||{};
       return '<button class="tile" type="button" data-code="'+esc(n.shortcode||'')+'" data-video="'+(n.is_video?'1':'')+'">'+
-        '<img alt="Post by @'+esc(u.username)+'" loading="lazy" src="'+esc(n.thumbnail_src||n.display_url||'')+'">'+
+        '<img alt="Post by @'+esc(u.username)+'" loading="lazy" src="'+esc(mediaProxy(n.thumbnail_src||n.display_url||''))+'">'+
         '<div class="cap"><span>'+(n.is_video?'▶ Video':'Photo')+'</span><span>⬇</span></div></button>';
     }).join('')+'</div><p class="hint">Tap a post to preview and download it.</p>';
   }
@@ -837,8 +848,8 @@ function loadStories(u){
     box.innerHTML='<h3 class="sectiontitle">Active stories ('+myItems.length+')</h3><div class="grid">'+
       myItems.map(function(s,i){
         return '<button class="tile" type="button" data-story="'+i+'">'+
-          (s.vid?'<video muted playsinline preload="metadata" poster="'+esc(s.img)+'" src="'+esc(s.vid)+'"></video>'
-                :'<img alt="Story '+(i+1)+' by @'+esc(u.username)+'" loading="lazy" src="'+esc(s.img)+'">')+
+          (s.vid?'<video muted playsinline preload="metadata" poster="'+esc(mediaProxy(s.img))+'" src="'+esc(mediaProxy(s.vid))+'"></video>'
+                :'<img alt="Story '+(i+1)+' by @'+esc(u.username)+'" loading="lazy" src="'+esc(mediaProxy(s.img))+'">')+
           '<div class="cap"><span>'+(s.vid?'▶ Video story':'Photo story')+'</span><span>'+(i+1)+'</span></div></button>';
       }).join('')+'</div><p class="hint">Tap a story to watch it full-screen and download it.</p>';
     box.querySelectorAll('[data-story]').forEach(function(t){
@@ -906,7 +917,7 @@ function loadHighlights(u){
     box.innerHTML='<h3 class="sectiontitle">Highlights ('+list.length+')</h3><div class="hltray">'+
       list.map(function(h,i){
         return '<button class="hl" type="button" data-hl="'+i+'" aria-label="Open highlight '+esc(h.title)+'">'+
-          '<span class="cover">'+(h.cover?'<img alt="" loading="lazy" src="'+esc(h.cover)+'">'
+          '<span class="cover">'+(h.cover?'<img alt="" loading="lazy" src="'+esc(mediaProxy(h.cover))+'">'
                                          :'<span class="initial">'+esc(h.title.charAt(0).toUpperCase())+'</span>')+'</span>'+
           '<span class="hltitle">'+esc(h.title)+'</span>'+
           (h.count?'<span class="hlcount">'+h.count+' item'+(h.count===1?'':'s')+'</span>':'')+
@@ -994,8 +1005,8 @@ function loadHighlightLinkLegacy(parsed,apiErr){
     out.innerHTML='<h3 class="sectiontitle" style="margin-top:0">'+esc(title)+' ('+myItems.length+' item'+(myItems.length===1?'':'s')+')</h3><div class="grid">'+
       myItems.map(function(s,i){
         return '<button class="tile" type="button" data-hlitem="'+i+'">'+
-          (s.vid?'<video muted playsinline preload="metadata" poster="'+esc(s.img)+'" src="'+esc(s.vid)+'"></video>'
-                :'<img alt="Highlight item '+(i+1)+'" loading="lazy" src="'+esc(s.img)+'">')+
+          (s.vid?'<video muted playsinline preload="metadata" poster="'+esc(mediaProxy(s.img))+'" src="'+esc(mediaProxy(s.vid))+'"></video>'
+                :'<img alt="Highlight item '+(i+1)+'" loading="lazy" src="'+esc(mediaProxy(s.img))+'">')+
           '<div class="cap"><span>'+(s.vid?'▶ Video':'Photo')+'</span><span>'+(i+1)+'</span></div></button>';
       }).join('')+'</div><p class="hint">Tap an item to watch it full-screen and download it.</p>';
     out.querySelectorAll('[data-hlitem]').forEach(function(t){
@@ -1023,8 +1034,8 @@ function openStory(i){
   if(!storyItems.length)return;
   storyIndex=(i+storyItems.length)%storyItems.length;
   var s=storyItems[storyIndex];
-  stage.innerHTML=s.vid?'<video controls autoplay playsinline src="'+esc(s.vid)+'" poster="'+esc(s.img)+'"></video>'
-                       :'<img alt="Story by @'+esc(storyUser)+'" src="'+esc(s.img)+'">';
+  stage.innerHTML=s.vid?'<video controls autoplay playsinline preload="auto" src="'+esc(mediaProxy(s.vid))+'"'+(s.img?' poster="'+esc(mediaProxy(s.img))+'"':'')+'></video>'
+                       :'<img alt="Story by @'+esc(storyUser)+'" src="'+esc(mediaProxy(s.img))+'">';
   var when=s.taken?new Date(s.taken*1000).toLocaleString():'';
   meta.textContent='@'+storyUser+' · '+(storyContext?storyContext+' · ':'Story ')+(storyIndex+1)+' of '+storyItems.length+(when?' · '+when:'');
   modal.classList.add('open');
