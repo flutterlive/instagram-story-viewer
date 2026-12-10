@@ -4,9 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
-<title>Instagram Story Viewer — View & Download Public Stories, Highlights, Profiles, Posts</title>
-<meta name="description" content="View public Instagram profiles, stories and highlights, and download public posts, reels, story and highlight videos by link. Free, no login.">
+<title>Instagram Story Viewer — Watch &amp; Download Stories, Highlights &amp; Reels</title>
+<meta name="description" content="View and download public Instagram stories, highlights, posts and reels right in your browser — no login needed.">
+<meta name="theme-color" content="#d62976">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23f9ce34'/%3E%3Cstop offset='.55' stop-color='%23ee2a7b'/%3E%3Cstop offset='1' stop-color='%236228d7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='14' y='14' width='36' height='36' rx='10' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='44' cy='20' r='3' fill='white'/%3E%3C/svg%3E">
+<meta property="og:title" content="Instagram Story Viewer — Watch &amp; Download Stories, Highlights &amp; Reels">
+<meta property="og:description" content="View and download public Instagram stories, highlights, posts and reels right in your browser — no login needed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://instagram-story-viewer-zeta.vercel.app/">
+<meta property="og:image" content="https://instagram-story-viewer-zeta.vercel.app/assets/og-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Instagram Story Viewer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Instagram Story Viewer — Watch &amp; Download Stories, Highlights &amp; Reels">
+<meta name="twitter:description" content="View and download public Instagram stories, highlights, posts and reels right in your browser — no login needed.">
+<meta name="twitter:image" content="https://instagram-story-viewer-zeta.vercel.app/assets/og-preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,29 +41,33 @@ button,input{font:inherit}
 button,[role=button],summary{min-height:40px}
 a{color:var(--accent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
-nav{display:flex;align-items:center;gap:14px;padding:16px 0}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
-.logo .mark{width:38px;height:38px;border-radius:11px;background:var(--grad);display:grid;place-items:center;color:#fff;flex:none}
+header.site{border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:14px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;min-width:0}
+.logo .mark{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;color:#fff;flex:none}
+.logo .name{display:block;font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.01em}
+.logo .tag{display:block;color:var(--muted);font-size:13px;font-weight:600;line-height:1.3}
 nav .links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
 nav .links a{color:var(--muted);text-decoration:none;font-weight:600;padding:10px 12px;border-radius:10px}
 nav .links a:hover{color:var(--ink);background:var(--soft)}
-.hero{text-align:center;padding:34px 0 8px}
-.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.08;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+.hero{text-align:center;padding:44px 0 6px}
+.hero .pill{display:inline-block;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:14px;padding:7px 16px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.08;margin:0 0 14px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
 .hero h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:720px;margin:0 auto;line-height:1.55}
-.tool{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin:28px auto 14px;max-width:820px;text-align:left}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tab{border:1.5px solid var(--line);background:transparent;color:var(--muted);font-weight:700;padding:9px 16px;border-radius:999px;cursor:pointer}
+.hero p{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:680px;margin:0 auto;line-height:1.55;text-wrap:balance}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px;margin:30px auto 14px;max-width:820px;text-align:left}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1.5px solid var(--line);background:transparent;color:var(--muted);font-weight:700;padding:9px 18px;border-radius:999px;cursor:pointer;transition:color .15s,border-color .15s}
+.tab:hover{color:var(--ink);border-color:var(--accent)}
 .tab[aria-selected=true]{background:var(--grad);border-color:transparent;color:#fff}
 .searchrow{display:flex;gap:10px}
 .searchrow input{flex:1;min-width:0;height:54px;min-height:54px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px;background:var(--bg);color:var(--ink);font-size:16px}
 .searchrow input:focus{outline:2px solid var(--accent);outline-offset:1px}
-.go{border:0;border-radius:14px;padding:0 26px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;cursor:pointer;min-height:54px}
+.go{border:0;border-radius:14px;padding:0 30px;background:var(--grad);color:#fff;font-weight:800;font-size:16px;cursor:pointer;min-height:54px;transition:opacity .15s}
+.go:hover:not(:disabled){opacity:.92}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .go:disabled{opacity:.55;cursor:wait}
 .hint{color:var(--muted);font-size:14px;margin:12px 2px 0;line-height:1.5}
-.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.examples span{color:var(--muted);font-size:14px;font-weight:600}
-.chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;min-height:38px}
 .status{display:none;border-radius:14px;padding:14px 16px;margin:16px auto 0;max-width:820px;line-height:1.55;font-size:15px}
 .status.show{display:block}
 .status.info{background:var(--soft);border:1px solid var(--line)}
@@ -58,18 +75,6 @@ nav .links a:hover{color:var(--ink);background:var(--soft)}
 .status.error{background:rgba(180,35,42,.08);border:1px solid rgba(180,35,42,.35)}
 .result{max-width:820px;margin:18px auto 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
-.profilehead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.ring{width:96px;height:96px;border-radius:50%;padding:4px;background:var(--grad);flex:none}
-.ring img,.ring .initial{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid var(--card);background:var(--soft)}
-.ring .initial{display:grid;place-items:center;font-size:36px;font-weight:800;color:var(--accent)}
-.profilehead h2{margin:0;font-size:26px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.verified{color:#0095f6;font-size:18px}
-.fullname{color:var(--muted);font-weight:600;margin-top:2px}
-.bio{white-space:pre-line;line-height:1.55;margin:14px 0 0}
-.counts{display:flex;gap:26px;flex-wrap:wrap;margin:18px 0 4px}
-.counts div{text-align:left}
-.counts b{font-size:20px;display:block}
-.counts span{color:var(--muted);font-size:14px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
 .btn.primary{background:var(--grad);color:#fff}
@@ -80,19 +85,11 @@ nav .links a:hover{color:var(--ink);background:var(--soft)}
 .tile img,.tile video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#000}
 .tile .cap{padding:10px 12px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px}
 .empty{border:1.5px dashed var(--line);border-radius:16px;padding:20px;color:var(--muted);line-height:1.6}
-.hltray{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-.hl{flex:0 0 auto;width:86px;background:none;border:0;cursor:pointer;color:var(--ink);text-align:center;padding:0;font:inherit}
-.hl:disabled{opacity:.55;cursor:wait}
-.hl .cover{width:72px;height:72px;margin:0 auto;border-radius:50%;padding:3px;border:2px solid var(--line);background:var(--soft);display:grid;place-items:center;overflow:hidden}
-.hl .cover img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-.hl .cover .initial{font-size:26px;font-weight:800;color:var(--accent)}
-.hl .hltitle{display:block;margin-top:7px;font-size:13px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hl .hlcount{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
 .embedbox{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:20px;align-items:start}
 .embedbox iframe{width:100%;height:560px;border:1px solid var(--line);border-radius:16px;background:#fff}
 video.preview{width:100%;max-height:560px;border-radius:16px;background:#000;display:block}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:44px 0 8px}
-.feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0 8px}
+.feature{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
 .feature .ic{width:46px;height:46px;border-radius:13px;background:var(--grad);color:#fff;display:grid;place-items:center;margin-bottom:14px}
 .feature h3{margin:0 0 8px;font-size:18px}
 .feature p{margin:0;color:var(--muted);line-height:1.6}
@@ -100,7 +97,7 @@ video.preview{width:100%;max-height:560px;border-radius:16px;background:#000;dis
 .step{padding:20px;border-radius:18px;background:var(--soft);border:1px solid var(--line)}
 .step b.num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;margin-bottom:10px}
 .step p{color:var(--muted);line-height:1.6;margin:6px 0 0}
-h2.big{font-size:clamp(24px,4vw,34px);margin:48px 0 6px;letter-spacing:-.01em}
+h2.big{font-size:clamp(24px,4vw,34px);margin:52px 0 8px;letter-spacing:-.01em;font-weight:800}
 .lead{color:var(--muted);line-height:1.65;max-width:760px}
 .limits{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 22px;margin-top:16px}
 .limits li{margin:12px 0;line-height:1.6;color:var(--muted)}
@@ -108,7 +105,13 @@ h2.big{font-size:clamp(24px,4vw,34px);margin:48px 0 6px;letter-spacing:-.01em}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin:10px 0}
 summary{cursor:pointer;font-weight:700;display:flex;align-items:center;padding:10px 0}
 details p{color:var(--muted);line-height:1.65;margin:0 0 16px}
-footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid var(--line);margin-top:52px;padding:24px 0 34px}
+footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid var(--line);margin-top:56px;padding:28px 0 36px}
+footer .frow{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+footer .fname{color:var(--ink);font-weight:800;font-size:16px}
+footer .flinks{display:flex;gap:4px;flex-wrap:wrap}
+footer .flinks a{color:var(--muted);text-decoration:none;font-weight:600;padding:8px 10px;border-radius:8px}
+footer .flinks a:hover{color:var(--ink);background:var(--soft)}
+footer p{margin:14px 0 0;max-width:820px}
 .modal{position:fixed;inset:0;background:rgba(10,5,14,.92);display:none;z-index:50;place-items:center;padding:18px}
 .modal.open{display:grid}
 .modal .stage{max-width:min(460px,94vw);width:100%;text-align:center}
@@ -122,62 +125,64 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
   .embedbox{grid-template-columns:1fr}
   .searchrow{flex-direction:column}
   .go{width:100%}
-  nav .links{display:none}
+  nav{flex-wrap:wrap}
+  nav .links{margin-left:0;width:100%}
+  nav .links a{padding:8px 10px}
+  .hero{padding-top:32px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  .tab{padding:9px 6px;font-size:14px}
+  .tool{padding:18px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
   .embedbox iframe{height:520px}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
+<header class="site"><div class="wrap">
   <nav>
-    <a class="logo" href="#"><span class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></span>InstaViewer</a>
+    <a class="logo" href="#tool"><span class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></span><span><span class="name">Instagram Story Viewer</span><span class="tag">Stories · Highlights · Posts · Reels</span></span></a>
     <div class="links">
       <a href="#tool">Viewer</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
     </div>
   </nav>
-
-  <header class="hero">
-    <h1>Post, Story &amp; Profile<br>Viewer for <span class="g">Instagram</span></h1>
-    <p>View public Instagram profiles, stories and highlights, and download public posts, reels, story and highlight videos — free, in a few clicks, without logging in.</p>
-  </header>
+</div></header>
+<div class="wrap">
+  <section class="hero">
+    <span class="pill">Free · No login needed · Public content only</span>
+    <h1>Watch &amp; Download <span class="g">Instagram Stories</span>, Highlights &amp; Reels</h1>
+    <p>Paste a story, highlight, post or reel link and view or download it right in your browser — no Instagram login needed.</p>
+  </section>
 
   <section class="tool" id="tool" aria-label="Instagram viewer tool">
     <div class="tabs" role="tablist" aria-label="Tool mode">
       <button class="tab" role="tab" aria-selected="true" data-mode="auto">All in One</button>
       <button class="tab" role="tab" aria-selected="false" data-mode="story">Story Viewer</button>
-      <button class="tab" role="tab" aria-selected="false" data-mode="profile">Profile Viewer</button>
       <button class="tab" role="tab" aria-selected="false" data-mode="download">Download by Link</button>
     </div>
     <form id="form">
       <div class="searchrow">
         <input id="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
-          placeholder="Enter username or Instagram link…" aria-label="Username or Instagram link">
+          placeholder="Paste a story, highlight, post or reel link…" aria-label="Instagram story, highlight, post or reel link">
         <button class="go" id="go" type="submit">View</button>
       </div>
     </form>
-    <p class="hint" id="hint">Paste a username (like <b>@nasa</b>), a profile link, a story or highlight link, or any post / reel link. The tool detects it automatically. Only <b>public</b> accounts work.</p>
-    <div class="examples" id="examples">
-      <span>Try:</span>
-      <button class="chip" data-ex="@instagram">@instagram</button>
-      <button class="chip" data-ex="@nasa">@nasa</button>
-      <button class="chip" data-ex="@natgeo">@natgeo</button>
-    </div>
+    <p class="hint" id="hint">Paste a story or highlight link, or any post / reel link — the tool detects it automatically. A bare username also works: it opens that account’s active story. Only <b>public</b> accounts work.</p>
   </section>
 
   <div class="status" id="status" role="status" aria-live="polite"></div>
   <main class="result" id="result"></main>
 
-  <section class="features" id="features">
-    <div class="feature">
-      <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>
-      <h3>View Full Profiles</h3>
-      <p>See more than the latest posts — profile photo, bio, follower and following counts, and recent posts from any public account.</p>
-    </div>
+  <h2 class="big" id="features">What you can do</h2>
+  <section class="features">
     <div class="feature">
       <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg></div>
       <h3>Watch Stories &amp; Highlights</h3>
-      <p>Open the active stories and saved highlights of a public account in a full-screen viewer and download any photo or video you like.</p>
+      <p>Paste a story or highlight link — or just a public username — and watch every photo and video right here, without logging in.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></div>
+      <h3>Full-Screen Viewer</h3>
+      <p>Stories and highlights open in a clean full-screen player with Prev / Next controls, so you can step through each item.</p>
     </div>
     <div class="feature">
       <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg></div>
@@ -187,20 +192,20 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
   </section>
 
   <h2 class="big" id="how">How it works</h2>
-  <p class="lead">Instagram now asks for a login to view most content. This tool reads only what a public account already shows to everyone, so you can browse without an account — and without the account owner seeing your name in their story viewers.</p>
+  <p class="lead">Instagram now asks for a login to view most content. This tool reads only what a public account already shows to everyone, so you can watch without an account — and without the account owner seeing your name in their story viewers.</p>
   <div class="steps">
-    <div class="step"><b class="num">1</b><b>Enter a username or link</b><p>Type a public username, or paste a profile, story, post or reel link copied from the Instagram app.</p></div>
-    <div class="step"><b class="num">2</b><b>View profile, stories &amp; highlights</b><p>See the profile, counts, highlights tray and recent posts. Tap a story or highlight to watch it full-screen, photo or video.</p></div>
-    <div class="step"><b class="num">3</b><b>Download what you need</b><p>Save story and highlight photos and videos, profile pictures, and post or reel files with one tap.</p></div>
+    <div class="step"><b class="num">1</b><b>Paste a link</b><p>Copy a story, highlight, post or reel link from the Instagram app and paste it above. A public username works too — it opens that account’s active story.</p></div>
+    <div class="step"><b class="num">2</b><b>Watch it here</b><p>Stories and highlights play in the full-screen viewer; posts and reels preview with their photo or video ready to save.</p></div>
+    <div class="step"><b class="num">3</b><b>Download what you need</b><p>Save story and highlight photos and videos, and post or reel files, with one tap.</p></div>
   </div>
 
   <h2 class="big">More Instagram tools</h2>
-  <p class="lead">This site is a <b>post, story, highlight and profile viewer with downloads</b> — the tools above work without any login. The tracking tools below need a connected Instagram account and a server watching changes over time, so they are honestly <b>not included</b> here rather than faked:</p>
+  <p class="lead">This site is a <b>story, highlight, post and reel viewer with downloads</b> — the tools above work without any login. The tracking tools below need a connected Instagram account and a server watching changes over time, so they are honestly <b>not included</b> here rather than faked:</p>
   <div class="features" style="margin-top:18px">
     <div class="feature"><h3>Recent Follow</h3><p>Who an account followed recently. Needs login + tracking — not included.</p></div>
     <div class="feature"><h3>Unfollow</h3><p>Who unfollowed an account. Needs daily follower snapshots on a server — not included.</p></div>
     <div class="feature"><h3>Recent Mutual</h3><p>New mutual followers. Needs login + tracking — not included.</p></div>
-    <div class="feature"><h3>Follower Export</h3><p>Exporting a follower list needs a logged-in session — not included. Follower <i>counts</i> are shown in Profile Viewer.</p></div>
+    <div class="feature"><h3>Follower Export</h3><p>Exporting a follower list needs a logged-in session — not included.</p></div>
     <div class="feature"><h3>Post Comments</h3><p>Full comment lists need a logged-in session — not included. Posts themselves preview and download above.</p></div>
     <div class="feature"><h3>Repost</h3><p>Repost tracking needs login + a tracking server — not included.</p></div>
   </div>
@@ -209,20 +214,24 @@ footer{color:var(--muted);font-size:14px;line-height:1.65;border-top:1px solid v
   <div class="limits"><ul>
     <li><b>Public accounts only.</b> Private accounts, close-friends stories and deleted or expired stories (older than 24 hours) cannot be viewed by anyone outside Instagram — no website can honestly offer that.</li>
     <li><b>No login, ever.</b> Never enter your Instagram password on a viewer site. This page never asks for it.</li>
-    <li><b>Instagram can rate-limit requests.</b> Highlights and stories sometimes need a login on Instagram's side; if that happens this page says so honestly instead of showing fake highlights. Wait a minute and try again, or paste the direct story / highlight / post link into Download by Link.</li>
-    <li><b>Stories, highlights and downloads run through a download service.</b> Its free allowance is 1,000 credits a month — a story or highlight check uses 5 credits, a post or reel 2 — so lookups stop when the allowance is used up until it renews. Private accounts still cannot be viewed. Logged-out profile lookups are often blocked by Instagram, so when that happens this page shows Instagram's official profile preview instead.</li>
+    <li><b>Instagram can rate-limit requests.</b> If a story or highlight cannot be loaded, this page says so honestly instead of showing fake content. Wait a minute and try again, or paste the direct story / highlight / post link into Download by Link.</li>
+    <li><b>Stories, highlights and downloads run through a download service.</b> Its free allowance is 1,000 credits a month — a story or highlight check uses 5 credits, a post or reel 2 — so lookups stop when the allowance is used up until it renews. Private accounts still cannot be viewed.</li>
   </ul></div>
 
   <h2 class="big" id="faq">Frequently asked questions</h2>
-  <details><summary>How do I view someone's story?</summary><p>Enter their public username in Story Viewer mode and tap View. If they have an active story (posted in the last 24 hours), it appears below their profile — tap it to watch and download.</p></details>
-  <details><summary>How do I view and download highlights?</summary><p>Enter a public username — if Instagram returns the account's highlights, they appear as a tray of circles under the profile. Tap a highlight to watch its photos and videos full-screen and download each one. You can also paste a direct highlight link (instagram.com/stories/highlights/…) into the box above. If Instagram blocks the highlight lookup, the page shows “Highlights could not be loaded” rather than fake highlights.</p></details>
+  <details><summary>How do I view someone's story?</summary><p>Paste their story link (instagram.com/stories/username/…) above, or enter their public username in Story Viewer mode and tap Watch. If they have an active story (posted in the last 24 hours), it opens here to watch and download.</p></details>
+  <details><summary>How do I view and download highlights?</summary><p>Paste a direct highlight link (instagram.com/stories/highlights/…) into the box above. Its photos and videos open in the full-screen viewer, where you can step through them and download each one. If the highlight cannot be loaded, the page says so rather than showing fake highlights.</p></details>
   <details><summary>How do I download a reel or video?</summary><p>Copy the link from Instagram's Share button, paste it here in Download by Link mode, and tap Download. The video file is fetched and saved to your device.</p></details>
   <details><summary>Will they know I viewed their story?</summary><p>This tool never logs in as you, so your name does not appear in their viewer list. It only reads public content.</p></details>
-  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the username may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the spelling, make sure the account is public, wait a minute and retry. Instagram blocks most logged-out profile lookups, so when that happens this page shows Instagram's official profile preview instead. Story, highlight and post links load here through a download service; if that fails too, the page says why — the account may be private, the story expired, or the service's free monthly allowance may be used up.</p></details>
+  <details><summary>Why did a lookup fail?</summary><p>The account may be private, the link may be wrong, the story may have expired, or Instagram may be temporarily limiting requests. Check the link, make sure the account is public, wait a minute and retry. Story, highlight and post links load here through a download service; if that fails, the page says why — the account may be private, the story expired, or the service's free monthly allowance may be used up.</p></details>
   <details><summary>Is downloading allowed?</summary><p>Download only content you have the right to save, and respect the creator's rights when reusing it. All content belongs to its respective owners.</p></details>
 
   <footer>
-    InstaViewer is not affiliated with Instagram™ or Meta. We do not host any Instagram content; media is loaded from Instagram's public servers and free public download services. All rights belong to their respective owners. We respect privacy — only publicly available content is accessible.
+    <div class="frow">
+      <span class="fname">Instagram Story Viewer</span>
+      <span class="flinks"><a href="#tool">Viewer</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></span>
+    </div>
+    <p>Not affiliated with Instagram™ or Meta. We do not host any Instagram content; media is loaded from Instagram's public servers and free public download services. All rights belong to their respective owners. Only publicly available content is accessible.</p>
   </footer>
 </div>
 
@@ -248,24 +257,22 @@ var input=document.getElementById('input'), form=document.getElementById('form')
 var mode='auto', busy=false, storyItems=[], storyIndex=0, storyUser='', storyContext='', storyFilePrefix='';
 
 var HINTS={
-  auto:'Paste a username (like <b>@nasa</b>), a profile link, a story or highlight link, or any post / reel link. The tool detects it automatically. Only <b>public</b> accounts work.',
-  story:'Enter a public username to see their active stories (last 24 hours) and highlights tray, or paste a direct story / highlight link to download it.',
-  profile:'Enter a public username or profile link to see the photo, bio, counts, highlights and recent posts.',
+  auto:'Paste a story or highlight link, or any post / reel link — the tool detects it automatically. A bare username also works: it opens that account’s active story. Only <b>public</b> accounts work.',
+  story:'Paste a direct story or highlight link, or enter a public username to open their active story (last 24 hours).',
   download:'Paste a public post, reel, story or highlight link copied from Instagram’s Share button to download the photo or video.'
 };
-var PLACEHOLDERS={auto:'Enter username or Instagram link…',story:'Enter username, story or highlight link…',profile:'Enter username or profile link…',download:'Paste post, reel, story or highlight link…'};
+var PLACEHOLDERS={auto:'Paste a story, highlight, post or reel link…',story:'Enter username, story or highlight link…',download:'Paste post, reel, story or highlight link…'};
+var GO_LABELS={auto:'View',story:'Watch',download:'Download'};
 
 document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click',function(){
     document.querySelectorAll('.tab').forEach(function(x){x.setAttribute('aria-selected','false')});
     t.setAttribute('aria-selected','true'); mode=t.dataset.mode;
-    hint.innerHTML=HINTS[mode]; input.placeholder=PLACEHOLDERS[mode]; input.focus();
+    hint.innerHTML=HINTS[mode]; input.placeholder=PLACEHOLDERS[mode];
+    if(!busy) go.textContent=GO_LABELS[mode];
+    input.focus();
   });
 });
-document.querySelectorAll('[data-ex]').forEach(function(c){
-  c.addEventListener('click',function(){ input.value=c.dataset.ex; form.requestSubmit(); });
-});
-
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function safeUrl(u){ try{ var p=new URL(String(u||'')); return (p.protocol==='http:'||p.protocol==='https:')?p.href:''; }catch(e){ return ''; } }
 function mediaProxy(mediaUrl){
@@ -278,14 +285,9 @@ function mediaProxy(mediaUrl){
   }catch(e){}
   return mediaUrl;
 }
-function fmt(n){ if(n==null||isNaN(n))return '—'; n=Number(n);
-  if(n>=1e9)return (n/1e9).toFixed(1).replace(/\.0$/,'')+'B';
-  if(n>=1e6)return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
-  if(n>=1e3)return (n/1e3).toFixed(1).replace(/\.0$/,'')+'K';
-  return String(n); }
 function showStatus(kind,msg){ statusEl.className='status show '+kind; statusEl.innerHTML=msg; }
 function hideStatus(){ statusEl.className='status'; statusEl.innerHTML=''; }
-function setBusy(b,label){ busy=b; go.disabled=b; go.textContent=b?(label||'Loading…'):'View'; }
+function setBusy(b,label){ busy=b; go.disabled=b; go.textContent=b?(label||'Loading…'):GO_LABELS[mode]; }
 
 function fetchT(url,opts,ms){
   opts=opts||{}; var ctl=('AbortController' in window)?new AbortController():null;
@@ -306,11 +308,14 @@ function parseInput(raw){
     if(kind==='stories') return {type:'story-link',username:m[2],id:m[3]||'',url:'https://www.instagram.com/stories/'+m[2]+'/'+(m[3]||'')};
     return {type:'media',kind:(kind==='p'?'p':'reel'),code:m[2],url:'https://www.instagram.com/'+(kind==='p'?'p':kind)+'/'+m[2]+'/'};
   }
+  /* A bare username or an instagram.com/<username> link opens that
+     account's active story. */
   m=s.match(/instagram\.com\/([A-Za-z0-9._]+)\/?/i);
   if(m && ['explore','accounts','direct','reels','stories'].indexOf(m[1].toLowerCase())===-1)
-    return {type:'profile',username:m[1]};
+    return {type:'story-link',username:m[1],url:'https://www.instagram.com/stories/'+m[1]+'/'};
   s=s.replace(/^@/,'');
-  if(/^[A-Za-z0-9._]{1,30}$/.test(s)) return {type:'profile',username:s};
+  if(/^[A-Za-z0-9._]{1,30}$/.test(s))
+    return {type:'story-link',username:s,url:'https://www.instagram.com/stories/'+s+'/'};
   return {type:'invalid'};
 }
 
@@ -419,48 +424,6 @@ function normaliseApiItems(data){
             caption:e.caption||e.title||'',filename:e.filename||e.file_name||''};
   }).filter(function(x){return x&&(x.img||x.vid)});
 }
-/* Defensive profile check: only treat a /fetch response as a profile when it
-   really carries bio / follower-count fields. Returns a user object shaped
-   like the direct-API one renderProfile expects, or null. */
-function apiProfileUser(data,username){
-  if(!data||typeof data!=='object') return null;
-  var candidates=[data,data.data,data.result,data.user,data.profile,
-                  data.data&&data.data.user,data.result&&data.result.user];
-  for(var i=0;i<candidates.length;i++){
-    var c=candidates[i];
-    if(!c||typeof c!=='object'||Array.isArray(c)) continue;
-    var bio=c.biography||c.bio||'';
-    var followers=c.follower_count!=null?c.follower_count
-      :(c.followers_count!=null?c.followers_count
-      :(typeof c.followers==='number'?c.followers
-      :(c.edge_followed_by&&c.edge_followed_by.count)));
-    if(!bio&&followers==null) continue;
-    var following=c.following_count!=null?c.following_count
-      :(typeof c.following==='number'?c.following
-      :(c.edge_follow&&c.edge_follow.count));
-    var posts=c.media_count!=null?c.media_count
-      :(c.posts_count!=null?c.posts_count
-      :(c.post_count!=null?c.post_count
-      :(c.edge_owner_to_timeline_media&&c.edge_owner_to_timeline_media.count)));
-    return {
-      id:c.id||c.pk||c.user_id||'',
-      username:c.username||username,
-      full_name:c.full_name||c.name||'',
-      biography:bio,
-      profile_pic_url_hd:safeUrl(c.profile_pic_url_hd||c.profile_pic_url||
-        c.profile_picture||c.avatar||c.image_url||c.thumbnail||''),
-      is_verified:!!(c.is_verified||c.verified),
-      is_private:!!(c.is_private||c.private),
-      category_name:c.category_name||c.category||'',
-      external_url:c.external_url||c.website||'',
-      edge_owner_to_timeline_media:{count:posts,edges:[]},
-      edge_followed_by:{count:followers},
-      edge_follow:{count:following}
-    };
-  }
-  return null;
-}
-
 /* ---------- Download helper ---------- */
 function downloadFile(url,filename,btn){
   url=safeUrl(url); if(!url){ showStatus('error','That download link was not a valid web address.'); return; }
@@ -603,7 +566,7 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
   });
 }
 
-/* ---------- Render: profile + stories ---------- */
+/* ---------- Render: stories & highlights ---------- */
 function storyPanelHtml(username,failMsg){
   var intro=failMsg
     ? 'The story could not be loaded here just now: '+esc(failMsg)+'<br>It may have expired (stories last 24 hours), the account may be private, or the download service may be busy. Try again here, or use one of these options:'
@@ -623,11 +586,6 @@ function wireWatchStory(container,username){
         url:'https://www.instagram.com/stories/'+username+'/'});
     });
   });
-}
-function profileEmbedHtml(username){
-  return '<div class="card" style="margin-top:18px">'+
-    '<p style="color:var(--muted);line-height:1.6;margin:0 0 14px">Instagram blocked the direct lookup, so the official Instagram profile preview is shown below instead.</p>'+
-    '<iframe title="Official Instagram profile preview for @'+esc(username)+'" src="https://www.instagram.com/'+encodeURIComponent(username)+'/embed/" loading="lazy" allowtransparency="true" style="width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff;display:block"></iframe></div>';
 }
 /* Grid of story/highlight items from the download service, opening in the
    existing full-screen viewer (Prev / Next / Download). */
@@ -672,127 +630,9 @@ function loadStoryLink(parsed){
     var msg=apiErrorText(e);
     showStatus('error',isQuotaError(e)?esc(msg)
       :('Could not load <b>@'+esc(username)+'</b>’s story here. '+esc(msg)));
-    result.innerHTML=storyPanelHtml(username,msg)+profileEmbedHtml(username);
+    result.innerHTML=storyPanelHtml(username,msg);
     wireWatchStory(result,username);
     result.scrollIntoView({behavior:'smooth',block:'start'});
-  });
-}
-function renderProfileFallback(username,errMsg,opts){
-  opts=opts||{};
-  result.innerHTML='<div class="card"><div class="profilehead">'+
-    '<div class="ring"><div class="initial">'+esc(username.charAt(0).toUpperCase())+'</div></div>'+
-    '<div><h2>@'+esc(username)+'</h2><div class="fullname">Public profile lookup</div></div></div>'+
-    '<div class="empty" style="margin-top:18px"><b>Instagram did not return this profile just now.</b><br>'+esc(errMsg)+
-    '<br><br>This usually means the account is private, the username is wrong, or Instagram is rate-limiting free lookups. Check the spelling, wait a minute and try again — or paste a direct story / post link to download it.</div>'+
-    '<div class="actions"><button class="btn primary" id="retryBtn" type="button">↻ Try again</button>'+
-    '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/'+encodeURIComponent(username)+'/">Open on Instagram</a></div></div>'+
-    storyPanelHtml(username)+
-    profileEmbedHtml(username);
-  wireWatchStory(result,username);
-  document.getElementById('retryBtn').addEventListener('click',function(){ loadProfile(username,opts); });
-  result.scrollIntoView({behavior:'smooth',block:'start'});
-}
-function loadProfile(username,opts){
-  opts=opts||{};
-  setBusy(true,'Loading…'); result.innerHTML='';
-  showStatus('info',opts.story?('Loading <b>@'+esc(username)+'</b> to check for their story…'):('Loading public profile <b>@'+esc(username)+'</b>…'));
-  igJSON('https://i.instagram.com/api/v1/users/web_profile_info/?username='+encodeURIComponent(username))
-  .then(function(j){
-    var u=j&&j.data&&j.data.user;
-    if(!u) throw new Error('profile-not-found');
-    renderProfile(u);
-    if(u.is_private){
-      showStatus('info','<b>@'+esc(username)+'</b> is a <b>private</b> account — stories and posts are only visible to approved followers, so they cannot be shown here.');
-      setBusy(false); return;
-    }
-    showStatus('info','Profile loaded. Checking for active stories and highlights…');
-    Promise.all([loadStories(u),loadHighlights(u)]).then(function(r){
-      setBusy(false);
-      var st=r[0], hl=r[1];
-      if(st.error && hl.error){
-        showStatus('info','Profile loaded. Stories and highlights could not be fetched this time — try again shortly.');
-      }else if(st.error){
-        showStatus('info','Profile loaded'+(hl.count?(' with '+hl.count+' highlight'+(hl.count===1?'':'s')):'')+'. Story lookup was blocked or empty this time — try again shortly.');
-      }else if(hl.error){
-        showStatus('success','Profile loaded — <b>@'+esc(u.username)+'</b> has '+(st.count?st.count+' active '+(st.count===1?'story':'stories'):'no active story at the moment')+'. Highlights could not be loaded this time.');
-      }else{
-        showStatus('success','Done — <b>@'+esc(u.username)+'</b>: '+(st.count?st.count+' active '+(st.count===1?'story':'stories'):'no active story')+', '+(hl.count?hl.count+' highlight'+(hl.count===1?'':'s'):'no highlights')+'. Tap a story or highlight to watch &amp; download.');
-      }
-    });
-  }).catch(function(e){
-    /* Direct lookup blocked. Only use the download service for a profile if
-       it actually returns profile fields (bio / follower counts); otherwise
-       keep the official profile embed fallback. */
-    return apiFetch('https://www.instagram.com/'+username+'/').then(function(data){
-      var u=apiProfileUser(data,username);
-      if(!u) throw e;
-      setBusy(false);
-      renderProfile(u);
-      if(u.is_private){
-        showStatus('info','<b>@'+esc(username)+'</b> is a <b>private</b> account — stories and posts are only visible to approved followers, so they cannot be shown here.');
-        return;
-      }
-      showStatus('success','Profile loaded for <b>@'+esc(u.username)+'</b>.');
-      if(u.id){
-        Promise.all([loadStories(u),loadHighlights(u)]);
-      }else{
-        var hb=document.getElementById('highlightsBox'), sb=document.getElementById('storiesBox');
-        if(hb) hb.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty">The highlights tray was not returned for this profile. Paste a direct highlight link (instagram.com/stories/highlights/…) above to watch one here.</div>';
-        if(sb){
-          sb.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="actions" style="margin-top:0"><button class="btn primary" type="button" data-watch-story>▶ Watch story here</button></div>';
-          wireWatchStory(sb,u.username);
-        }
-      }
-    }).catch(function(e2){
-      setBusy(false);
-      showStatus('error','Could not load <b>@'+esc(username)+'</b> right now.'+
-        (isQuotaError(e2)?(' '+esc(QUOTA_MSG)):''));
-      renderProfileFallback(username,'Instagram refused or timed out on the free public lookup ('+(e.message||'network error')+').',opts);
-    });
-  });
-}
-function renderProfile(u){
-  var pic=u.profile_pic_url_hd||u.profile_pic_url||'';
-  var posts=(u.edge_owner_to_timeline_media&&u.edge_owner_to_timeline_media.edges)||[];
-  var html='<div class="card"><div class="profilehead">'+
-    '<div class="ring">'+(pic?'<img alt="Profile photo of @'+esc(u.username)+'" src="'+esc(mediaProxy(pic))+'">'
-                            :'<div class="initial">'+esc((u.username||'?').charAt(0).toUpperCase())+'</div>')+'</div>'+
-    '<div><h2>@'+esc(u.username)+(u.is_verified?' <span class="verified" title="Verified">✔</span>':'')+'</h2>'+
-    (u.full_name?'<div class="fullname">'+esc(u.full_name)+'</div>':'')+
-    (u.category_name?'<div class="fullname">'+esc(u.category_name)+'</div>':'')+
-    (u.is_private?'<div class="fullname">🔒 Private account</div>':'')+'</div></div>'+
-    (u.biography?'<p class="bio">'+esc(u.biography)+'</p>':'')+
-    (safeUrl(u.external_url)?'<p style="margin:10px 0 0"><a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(u.external_url))+'">'+esc(safeUrl(u.external_url).replace(/^https?:\/\//,''))+'</a></p>':'')+
-    '<div class="counts">'+
-      '<div><b>'+fmt(u.edge_owner_to_timeline_media&&u.edge_owner_to_timeline_media.count)+'</b><span>Posts</span></div>'+
-      '<div><b>'+fmt(u.edge_followed_by&&u.edge_followed_by.count)+'</b><span>Followers</span></div>'+
-      '<div><b>'+fmt(u.edge_follow&&u.edge_follow.count)+'</b><span>Following</span></div>'+
-    '</div>'+
-    '<div id="highlightsBox"></div>'+
-    '<div class="actions">'+
-      (pic?'<button class="btn primary" id="dlPic" type="button">⬇ Profile picture</button>':'')+
-      '<a class="btn ghost" target="_blank" rel="noopener" href="https://www.instagram.com/'+encodeURIComponent(u.username)+'/">Open on Instagram</a>'+
-    '</div>'+
-    '<div id="storiesBox"></div>';
-  if(posts.length){
-    html+='<h3 class="sectiontitle">Recent posts</h3><div class="grid">'+posts.slice(0,12).map(function(e){
-      var n=e.node||{};
-      return '<button class="tile" type="button" data-code="'+esc(n.shortcode||'')+'" data-video="'+(n.is_video?'1':'')+'">'+
-        '<img alt="Post by @'+esc(u.username)+'" loading="lazy" src="'+esc(mediaProxy(n.thumbnail_src||n.display_url||''))+'">'+
-        '<div class="cap"><span>'+(n.is_video?'▶ Video':'Photo')+'</span><span>⬇</span></div></button>';
-    }).join('')+'</div><p class="hint">Tap a post to preview and download it.</p>';
-  }
-  html+='</div>';
-  result.innerHTML=html;
-  result.scrollIntoView({behavior:'smooth',block:'start'});
-  var dl=document.getElementById('dlPic');
-  if(dl) dl.addEventListener('click',function(){ downloadFile(pic,u.username+'-profile.'+extOf(pic,false),dl); });
-  result.querySelectorAll('[data-code]').forEach(function(t){
-    t.addEventListener('click',function(){
-      if(!t.dataset.code)return;
-      input.value='https://www.instagram.com/p/'+t.dataset.code+'/';
-      renderMedia({type:'media',kind:'p',code:t.dataset.code,url:input.value});
-    });
   });
 }
 function mapStoryItems(items){
@@ -825,147 +665,6 @@ function fetchHighlightItems(reelId){
 }
 function slugify(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
 
-function loadStories(u){
-  var box=document.getElementById('storiesBox');
-  var urls=[
-    'https://i.instagram.com/api/v1/feed/reels_media/?reel_ids='+encodeURIComponent(u.id),
-    'https://i.instagram.com/api/v1/users/'+encodeURIComponent(u.id)+'/reel_media/'
-  ];
-  var chain=Promise.reject(new Error('start'));
-  urls.forEach(function(url){ chain=chain.catch(function(){ return igJSON(url); }); });
-  return chain.then(function(j){
-    var items=[];
-    if(j.reels&&j.reels[u.id]&&j.reels[u.id].items) items=j.reels[u.id].items;
-    else if(j.reel&&j.reel.items) items=j.reel.items;
-    else if(j.items) items=j.items;
-    var myItems=mapStoryItems(items);
-    storyUser=u.username; storyItems=myItems; storyContext=''; storyFilePrefix=u.username+'-story';
-    if(!box) return {count:myItems.length};
-    if(!myItems.length){
-      box.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="empty">No active story right now. Stories disappear after 24 hours — check again later, or paste a direct story link to download it.</div>';
-      return {count:0};
-    }
-    box.innerHTML='<h3 class="sectiontitle">Active stories ('+myItems.length+')</h3><div class="grid">'+
-      myItems.map(function(s,i){
-        return '<button class="tile" type="button" data-story="'+i+'">'+
-          (s.vid?'<video muted playsinline preload="metadata" poster="'+esc(mediaProxy(s.img))+'" src="'+esc(mediaProxy(s.vid))+'"></video>'
-                :'<img alt="Story '+(i+1)+' by @'+esc(u.username)+'" loading="lazy" src="'+esc(mediaProxy(s.img))+'">')+
-          '<div class="cap"><span>'+(s.vid?'▶ Video story':'Photo story')+'</span><span>'+(i+1)+'</span></div></button>';
-      }).join('')+'</div><p class="hint">Tap a story to watch it full-screen and download it.</p>';
-    box.querySelectorAll('[data-story]').forEach(function(t){
-      t.addEventListener('click',function(){
-        storyItems=myItems; storyUser=u.username; storyContext=''; storyFilePrefix=u.username+'-story';
-        openStory(Number(t.dataset.story));
-      });
-    });
-    return {count:myItems.length};
-  }).catch(function(){
-    if(box){
-      box.innerHTML='<h3 class="sectiontitle">Stories</h3><div class="empty"><b>Stories could not be fetched just now.</b><br>Instagram is limiting the free public story lookup, or there is no active story. Load it through the download service instead:</div>'+
-        '<div class="actions"><button class="btn primary" type="button" data-watch-story>▶ Watch story here</button></div>';
-      wireWatchStory(box,u.username);
-    }
-    return {error:true,count:0};
-  });
-}
-
-/* ---------- Highlights ---------- */
-function parseHighlightTray(j){
-  var raw=null;
-  if(j&&Array.isArray(j.tray)) raw=j.tray;
-  else if(j&&j.data&&j.data.user&&j.data.user.edge_highlight_reels&&Array.isArray(j.data.user.edge_highlight_reels.edges))
-    raw=j.data.user.edge_highlight_reels.edges.map(function(e){return e&&e.node}).filter(Boolean);
-  else if(j&&j.data&&j.data.highlights&&Array.isArray(j.data.highlights.edges))
-    raw=j.data.highlights.edges.map(function(e){return e&&e.node}).filter(Boolean);
-  if(!raw) return null;
-  return raw.map(function(it){
-    var rawId=String(it.id||''), numeric=rawId.replace(/^highlight:/,'');
-    var cm=it.cover_media||{};
-    var cover=(cm.cropped_image_version&&cm.cropped_image_version.url)||
-      (cm.image_versions2&&cm.image_versions2.candidates&&cm.image_versions2.candidates[0]&&cm.image_versions2.candidates[0].url)||
-      cm.thumbnail_src||it.thumbnail_src||
-      (it.cover_media_cropped_thumbnail&&it.cover_media_cropped_thumbnail.url)||'';
-    return {id:numeric,reelId:'highlight:'+numeric,title:it.title||'Highlight',
-            cover:safeUrl(cover),count:Number(it.media_count||it.item_count||0)||0};
-  }).filter(function(h){return /^[0-9]+$/.test(h.id)});
-}
-function loadHighlights(u){
-  var box=document.getElementById('highlightsBox');
-  if(box) box.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty">Loading highlights…</div>';
-  var vars={user_id:String(u.id),include_chaining:false,include_reel:false,include_suggested_users:false,
-            include_logged_out_extras:true,include_highlight_reels:true,include_live_status:false};
-  var urls=[
-    'https://i.instagram.com/api/v1/highlights/'+encodeURIComponent(u.id)+'/highlights_tray/',
-    'https://www.instagram.com/graphql/query/?query_hash=d4d88dc1500312af6f937f7b804c68c3&variables='+encodeURIComponent(JSON.stringify(vars))
-  ];
-  var chain=Promise.reject(new Error('start'));
-  urls.forEach(function(url){
-    chain=chain.catch(function(){
-      return igJSON(url).then(function(j){
-        var list=parseHighlightTray(j);
-        if(!list) throw new Error('no-tray');
-        return list;
-      });
-    });
-  });
-  return chain.then(function(list){
-    if(!box) return {count:list.length};
-    if(!list.length){
-      box.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty">Instagram returned no highlights for this profile.</div>';
-      return {count:0};
-    }
-    box.innerHTML='<h3 class="sectiontitle">Highlights ('+list.length+')</h3><div class="hltray">'+
-      list.map(function(h,i){
-        return '<button class="hl" type="button" data-hl="'+i+'" aria-label="Open highlight '+esc(h.title)+'">'+
-          '<span class="cover">'+(h.cover?'<img alt="" loading="lazy" src="'+esc(mediaProxy(h.cover))+'">'
-                                         :'<span class="initial">'+esc(h.title.charAt(0).toUpperCase())+'</span>')+'</span>'+
-          '<span class="hltitle">'+esc(h.title)+'</span>'+
-          (h.count?'<span class="hlcount">'+h.count+' item'+(h.count===1?'':'s')+'</span>':'')+
-          '</button>';
-      }).join('')+'</div><p class="hint">Tap a highlight to watch and download its photos and videos.</p>';
-    box.querySelectorAll('.hl img').forEach(function(img){
-      img.addEventListener('error',function(){
-        var span=document.createElement('span'); span.className='initial';
-        span.textContent=(img.closest('.hl').querySelector('.hltitle').textContent||'H').charAt(0).toUpperCase();
-        img.replaceWith(span);
-      });
-    });
-    box.querySelectorAll('[data-hl]').forEach(function(b){
-      b.addEventListener('click',function(){ openHighlight(list[Number(b.dataset.hl)],u.username,b); });
-    });
-    return {count:list.length};
-  }).catch(function(){
-    if(box) box.innerHTML='<h3 class="sectiontitle">Highlights</h3><div class="empty"><b>Highlights could not be loaded.</b><br>Instagram did not return highlights for this public profile just now — it often requires a login or rate-limits free lookups, so no highlights are shown rather than guessed. Wait a minute and search again, or paste a direct highlight link (instagram.com/stories/highlights/…) above to watch it here.</div>';
-    return {error:true,count:0};
-  });
-}
-function openHighlight(hl,username,btn){
-  if(!hl||(btn&&btn.disabled)) return;
-  if(btn){ btn.disabled=true; btn.setAttribute('aria-busy','true'); }
-  showStatus('info','Loading highlight <b>'+esc(hl.title)+'</b>…');
-  function done(r){
-    storyItems=r.items; storyUser=username||r.username||'instagram';
-    storyContext=hl.title; storyFilePrefix=storyUser+'-'+(slugify(hl.title)||'highlight');
-    showStatus('success','Highlight <b>'+esc(hl.title)+'</b> loaded — '+r.items.length+' item'+(r.items.length===1?'':'s')+'. Use Prev / Next and Download in the viewer.');
-    openStory(0);
-  }
-  apiFetch('https://www.instagram.com/stories/highlights/'+hl.id+'/').then(function(data){
-    var items=normaliseApiItems(data);
-    if(!items.length) throw new Error('No items were returned for this highlight.');
-    done({items:items,username:username});
-  }).catch(function(apiErr){
-    /* Fall back to the old direct-API path only if the service failed. */
-    return fetchHighlightItems(hl.reelId).then(done,function(){
-      if(isQuotaError(apiErr)){
-        showStatus('error',esc(QUOTA_MSG));
-      }else{
-        showStatus('error','<b>Highlights could not be loaded</b> — “'+esc(hl.title)+'” returned no items just now. '+esc(apiErrorText(apiErr))+' Wait a minute and tap it again.');
-      }
-    });
-  }).then(function(){
-    if(btn){ btn.disabled=false; btn.removeAttribute('aria-busy'); }
-  });
-}
 function loadHighlightLink(parsed){
   setBusy(true,'Fetching…'); result.innerHTML='';
   showStatus('info','Loading this highlight…');
@@ -1061,24 +760,13 @@ document.addEventListener('keydown',function(e){
 form.addEventListener('submit',function(ev){
   ev.preventDefault(); if(busy)return;
   var parsed=parseInput(input.value);
-  if(!parsed){ showStatus('error','Enter a username or paste an Instagram link first.'); input.focus(); return; }
+  if(!parsed){ showStatus('error','Paste an Instagram story, highlight, post or reel link first.'); input.focus(); return; }
   if(parsed.type==='invalid'){
-    showStatus('error','That does not look like a username or Instagram link. Try <b>@nasa</b>, or paste a full link like <b>instagram.com/reel/…</b>');
+    showStatus('error','That does not look like an Instagram link. Paste a full story, highlight, post or reel link like <b>instagram.com/reel/…</b> — or enter a public username to open their story.');
     return;
   }
   hideStatus();
-  if(parsed.type==='profile'){
-    if(mode==='download'){
-      showStatus('error','That is a profile, not a downloadable post. Switch to <b>Profile Viewer</b>, or paste a post / reel / story / highlight link.');
-      return;
-    }
-    if(mode==='story'){
-      loadStoryLink({type:'story-link',username:parsed.username,
-        url:'https://www.instagram.com/stories/'+parsed.username+'/'});
-    }else{
-      loadProfile(parsed.username);
-    }
-  }else if(parsed.type==='highlight-link'){
+  if(parsed.type==='highlight-link'){
     loadHighlightLink(parsed);
   }else if(parsed.type==='story-link'){
     loadStoryLink(parsed);
