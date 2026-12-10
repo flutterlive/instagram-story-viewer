@@ -470,8 +470,7 @@ function renderMedia(parsed){
   result.innerHTML='<div class="card"><div class="embedbox"><div>'+embed+'</div>'+
     '<div><h2 style="margin:0 0 8px">'+esc(title)+'</h2>'+
     '<p style="color:var(--muted);line-height:1.6;margin:0">Preview is loaded from Instagram. Tap download to fetch the actual photo / video file.</p>'+
-    '<div class="actions"><button class="btn primary" id="dlMedia" type="button">⬇ Download file</button>'+
-    '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(parsed.url)+'">Open on Instagram</a></div>'+
+    '<div class="actions"><button class="btn primary" id="dlMedia" type="button">⬇ Download file</button></div>'+
     '<div id="mediaOut" style="margin-top:18px"></div></div></div></div>';
   result.scrollIntoView({behavior:'smooth',block:'start'});
   document.getElementById('dlMedia').addEventListener('click',function(){ fetchMediaDownload(parsed); });
@@ -582,7 +581,7 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
   cobaltFetch(parsed.url).then(function(j){
     setBusy(false);
     if(!renderCobaltResult(out,j)){
-      out.innerHTML='<div class="empty">The download service returned an unexpected response. Use <b>Open on Instagram</b> above, or try again in a minute.</div>';
+      out.innerHTML='<div class="empty">The download service returned an unexpected response. Try again in a minute.</div>';
       showStatus('error','Could not prepare this download right now.');
     }
   }).catch(function(e){
@@ -621,8 +620,7 @@ function renderApiStoryResult(o){
   }
   result.innerHTML='<div class="card"><h2 style="margin:0 0 8px">'+esc(o.title)+'</h2>'+
     '<p style="color:var(--muted);line-height:1.6;margin:0">'+o.items.length+' item'+(o.items.length===1?'':'s')+' loaded. Tap any item to watch it full-screen and download it.</p>'+
-    '<div class="actions"><button class="btn primary" id="watchApi" type="button">▶ Watch</button>'+
-    (o.url?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(o.url)+'">Open on Instagram</a>':'')+'</div>'+
+    '<div class="actions"><button class="btn primary" id="watchApi" type="button">▶ Watch</button></div>'+
     '<div class="grid" style="margin-top:18px">'+
       o.items.map(function(s,i){
         return '<button class="tile" type="button" data-apiitem="'+i+'">'+
@@ -712,8 +710,7 @@ function loadHighlightLinkLegacy(parsed,apiErr){
   result.innerHTML='<div class="card"><h2 style="margin:0 0 8px">Instagram Highlight</h2>'+
     '<p style="color:var(--muted);line-height:1.6;margin:0">Fetching the photos and videos in this highlight. Tap any item to watch it full-screen and download it.</p>'+
     '<div class="actions"><button class="btn primary" id="watchHl" type="button" disabled>▶ Watch highlight</button>'+
-    '<button class="btn ghost" id="dlMedia" type="button">⬇ Try backup download</button>'+
-    '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(parsed.url)+'">Open on Instagram</a></div>'+
+    '<button class="btn ghost" id="dlMedia" type="button">⬇ Try backup download</button></div>'+
     '<div id="highlightOut" style="margin-top:18px"><div class="empty">Loading highlight items…</div></div>'+
     '<div id="mediaOut" style="margin-top:18px"></div></div>';
   result.scrollIntoView({behavior:'smooth',block:'start'});
