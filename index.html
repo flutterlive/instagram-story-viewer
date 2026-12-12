@@ -349,11 +349,20 @@ function igJSON(url){
 /* The API key lives only in a server env var; this page only ever calls
    the same-origin proxy with the Instagram link. */
 var QUOTA_MSG='The free API allowance for this month is used up. Story and highlight lookups will work again when it renews, or on a higher plan.';
+/* The service answers HTTP 400 with detail "not.found" when an account
+   simply has no active story — that is not a downloader failure, so the
+   story/highlight paths show this instead of the raw HTTP error. */
+var NO_STORY_MSG='No active story found for this account. Stories disappear after 24 hours — try an account that posted a story recently.';
+var NO_HIGHLIGHT_MSG='No highlight found for this link. It may be private or removed — check the link and try again.';
 function isQuotaError(e){
   return !!e && (e.status===429 || /quota|credit|limit|payment/i.test(e.message||''));
 }
+function isNotFoundError(e){
+  return !!e && (e.detail==='not.found' || e.message==='not.found');
+}
 function apiErrorText(e){
   if(isQuotaError(e)) return QUOTA_MSG;
+  if(isNotFoundError(e)) return NO_STORY_MSG;
   return (e&&e.message)||'The download service failed.';
 }
 function apiFetch(igUrl){
@@ -366,7 +375,9 @@ function apiFetch(igUrl){
       if(!r.ok || (j&&j.ok===false)){
         var msg=(j&&(j.error||j.message))||('Download service error (HTTP '+r.status+').');
         if(typeof msg!=='string') msg=JSON.stringify(msg);
-        var err=new Error(msg); err.status=r.status; throw err;
+        var err=new Error(msg); err.status=r.status;
+        if(j&&typeof j.detail==='string') err.detail=j.detail;
+        throw err;
       }
       if(!j) throw new Error('The download service returned an unreadable response.');
       return j;
@@ -667,8 +678,10 @@ function fetchMediaDownloadCobalt(parsed,apiErr){
 }
 
 /* ---------- Render: stories & highlights ---------- */
-function storyPanelHtml(username,failMsg){
-  var intro=failMsg
+function storyPanelHtml(username,failMsg,notFound){
+  var intro=notFound
+    ? esc(failMsg)+'<br>Try again here, or use one of these options:'
+    : failMsg
     ? 'The story could not be loaded here just now: '+esc(failMsg)+'<br>It may have expired (stories last 24 hours), the account may be private, or the download service may be busy. Try again here, or use one of these options:'
     : 'Watch <b>@'+esc(username)+'</b>’s active story right here — photos and videos play on this site and can be downloaded, no Instagram login needed.';
   return '<div class="card" style="margin-top:18px"><h3 class="sectiontitle" style="margin-top:0">Story</h3>'+
@@ -727,9 +740,9 @@ function loadStoryLink(parsed){
   }).catch(function(e){
     setBusy(false);
     var msg=apiErrorText(e);
-    showStatus('error',isQuotaError(e)?esc(msg)
+    showStatus('error',(isQuotaError(e)||isNotFoundError(e))?esc(msg)
       :('Could not load <b>@'+esc(username)+'</b>’s story here. '+esc(msg)));
-    result.innerHTML=storyPanelHtml(username,msg);
+    result.innerHTML=storyPanelHtml(username,msg,isNotFoundError(e));
     wireWatchStory(result,username);
     result.scrollIntoView({behavior:'smooth',block:'start'});
   });
@@ -818,6 +831,11 @@ function loadHighlightLinkLegacy(parsed,apiErr){
     if(isQuotaError(apiErr)){
       if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>'+esc(QUOTA_MSG)+'</div>';
       showStatus('error',esc(QUOTA_MSG));
+      return;
+    }
+    if(isNotFoundError(apiErr)){
+      if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>'+esc(NO_HIGHLIGHT_MSG)+'</div>';
+      showStatus('error',esc(NO_HIGHLIGHT_MSG));
       return;
     }
     if(out) out.innerHTML='<div class="empty"><b>Highlights could not be loaded.</b><br>'+(apiErr?('The download service said: '+esc(apiErr.message)+'<br>'):'')+'Instagram also returned no items for this highlight link — it may be private or removed. Wait a minute and paste the link again, or open it on Instagram.</div>';
