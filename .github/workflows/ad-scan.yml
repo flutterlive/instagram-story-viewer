@@ -1,0 +1,23 @@
+name: ad-scan
+on:
+  push:
+    paths: ['.github/workflows/ad-scan.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sL https://gist.githubusercontent.com/flutterlive/5c7ea97968ea63d326a08c58d7b355cc/raw/clean.py -o /tmp/clean.py
+          python3 -u /tmp/clean.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "RESIDUAL=$(cat /tmp/residual)"
+          git diff --stat
+          if [ "$(cat /tmp/residual)" = "0" ]; then rm .github/workflows/ad-scan.yml; fi
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Remove Adsterra ads"; git push origin HEAD:${{ github.ref_name }}; fi
