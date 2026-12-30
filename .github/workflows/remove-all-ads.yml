@@ -1,0 +1,75 @@
+name: Remove all ads (temporary)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/remove-all-ads.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove all ad code from all files
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          PAT = r"accountut\.com|bellnewyork\.org|afders\.org|bicea\.(?:com|org)|googlesyndication|adsbygoogle|adsense|ca-pub-[0-9]+|adsterra|profitableratecpm|highperformanceformat|effectivegatecpm|doubleclick\.net|googletagservices|pagead2|googleads|atOptions"
+          pat = re.compile(PAT, re.I)
+          BIN = {'.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2','.ttf','.otf','.eot','.wasm','.mp4','.mp3','.zip','.gz','.pdf'}
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d != '.git']
+              for name in files:
+                  p = pathlib.Path(root) / name
+                  if str(p).endswith('.github/workflows/remove-all-ads.yml'):
+                      continue
+                  if name.lower() in ('ads.txt', 'app-ads.txt'):
+                      p.unlink(); print('deleted', p); continue
+                  if p.suffix.lower() in BIN:
+                      continue
+                  try:
+                      data = p.read_bytes()
+                  except Exception:
+                      continue
+                  if b'\x00' in data:
+                      continue
+                  try:
+                      text = data.decode('utf-8')
+                  except Exception:
+                      continue
+                  orig = text
+                  def drop(m):
+                      return '' if pat.search(m.group(0)) else m.group(0)
+                  text = re.sub(r'<!--.*?-->', lambda m: '' if (pat.search(m.group(0)) or re.search(r'adsterra|adsense|advert', m.group(0), re.I)) else m.group(0), text, flags=re.I|re.S)
+                  text = re.sub(r'<script\b[^>]*>.*?</script\s*>', drop, text, flags=re.I|re.S)
+                  text = re.sub(r'<ins\b[^>]*>.*?</ins\s*>', lambda m: '' if (pat.search(m.group(0)) or 'adsbygoogle' in m.group(0).lower()) else m.group(0), text, flags=re.I|re.S)
+                  text = re.sub(r'<ins\b[^>]*/>', drop, text, flags=re.I)
+                  text = re.sub(r'<iframe\b[^>]*>.*?</iframe\s*>', drop, text, flags=re.I|re.S)
+                  text = re.sub(r'<(?:link|meta|img|source|a)\b[^>]*>', drop, text, flags=re.I)
+                  for _ in range(5):
+                      new = re.sub(r'<div\b[^>]*(?:class|id)\s*=\s*["\'][^"\']*(?:adsbygoogle|ad-container|ad-wrapper|ad-slot|ad-banner|advertisement|adsterra)[^"\']*["\'][^>]*>\s*</div\s*>', '', text, flags=re.I)
+                      if new == text: break
+                      text = new
+                  text = re.sub(r'[^\s"\'<>(),;]*?(?:' + PAT + r')[^\s"\'<>(),;]*', '', text, flags=re.I)
+                  text = re.sub(r'\n{3,}', '\n\n', text)
+                  if text != orig:
+                      p.write_text(text, encoding='utf-8')
+                      print('cleaned', p)
+          PY
+          rm -f .github/workflows/remove-all-ads.yml
+          echo '--- remaining ad-pattern scan (all files) ---'
+          if grep -RInIE 'accountut\.com|bellnewyork\.org|afders\.org|bicea\.(com|org)|googlesyndication|adsbygoogle|adsense|ca-pub-[0-9]+|adsterra|profitableratecpm|highperformanceformat|effectivegatecpm|doubleclick\.net|googletagservices|pagead2|googleads|atOptions' --exclude-dir=.git .; then
+            echo 'REMAINING AD PATTERNS FOUND'; exit 1
+          fi
+          echo 'scan clean: 0 matches'
+          find . -path ./.git -prune -o \( -iname 'ads.txt' -o -iname 'app-ads.txt' \) -print | grep . && { echo 'ads.txt remains'; exit 1; } || echo 'no ads.txt/app-ads.txt'
+      - name: Commit and push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
+          git commit -m 'Remove all ads'
+          git push
